@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grafo de conceitos — Git e versionamento</title>
+  <link rel="stylesheet" href="./grafo-git.css">
+</head>
+<body>
+  <main>
+    <h1>Grafo de conceitos: Git e versionamento</h1>
+    <p>
+      Primeiro recorte do domínio do ITS. As setas indicam pré-requisitos diretos:
+      o conceito na origem deve ser compreendido antes do conceito na ponta da seta.
+      A figura é um artefato de inception e será revisada antes da implementação.
+    </p>
+
+    <div class="legend" aria-label="Legenda dos níveis">
+      <span><i class="level-0"></i>Nível 0 — fundamentos</span>
+      <span><i class="level-1"></i>Nível 1 — estrutura do repositório</span>
+      <span><i class="level-2"></i>Nível 2 — comandos básicos</span>
+      <span><i class="level-3"></i>Nível 3 — colaboração e fluxo</span>
+    </div>
+
+    <section class="graph-frame" aria-label="Grafo visual de conceitos e pré-requisitos">
+      <svg viewBox="0 0 1500 850" role="img" aria-labelledby="graph-title graph-description">
+        <title id="graph-title">Grafo de conceitos do ITS de Git</title>
+        <desc id="graph-description">
+          Dezoito conceitos distribuídos em quatro níveis, conectados por setas de pré-requisito.
+        </desc>
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#6f86a3"></path>
+          </marker>
+        </defs>
+
+        <text class="level-label" x="30" y="58">Nível 0</text>
+        <text class="level-label" x="30" y="238">Nível 1</text>
+        <text class="level-label" x="30" y="438">Nível 2</text>
+        <text class="level-label" x="30" y="660">Nível 3</text>
+
+        <!-- Pré-requisitos para os fundamentos -->
+        <path class="edge" d="M 210 100 L 420 100"></path>
+        <path class="edge" d="M 570 100 L 780 100"></path>
+
+        <!-- Estrutura do repositório -->
+        <path class="edge" d="M 855 125 C 855 175, 240 180, 240 260"></path>
+        <path class="edge" d="M 855 125 C 855 175, 500 180, 500 260"></path>
+        <path class="edge" d="M 855 125 C 855 175, 760 180, 760 260"></path>
+        <path class="edge" d="M 240 300 L 500 300"></path>
+        <path class="edge" d="M 500 300 L 760 300"></path>
+        <path class="edge" d="M 760 300 L 1015 300"></path>
+
+        <!-- Comandos básicos -->
+        <path class="edge" d="M 240 325 C 240 380, 160 380, 160 470"></path>
+        <path class="edge" d="M 500 325 C 500 385, 400 385, 400 470"></path>
+        <path class="edge" d="M 760 325 C 760 385, 650 385, 650 470"></path>
+        <path class="edge" d="M 1015 325 C 1015 385, 900 385, 900 470"></path>
+        <path class="edge" d="M 1015 325 C 1015 410, 1150 410, 1150 470"></path>
+        <path class="edge" d="M 500 325 C 500 410, 1370 410, 1370 470"></path>
+
+        <!-- Fluxo de colaboração -->
+        <path class="edge" d="M 900 525 C 900 590, 260 590, 260 690"></path>
+        <path class="edge" d="M 1150 525 C 1150 590, 600 590, 600 690"></path>
+        <path class="edge" d="M 1150 525 C 1150 620, 960 620, 960 690"></path>
+        <path class="edge" d="M 650 525 C 650 620, 1280 620, 1280 690"></path>
+        <path class="edge" d="M 760 325 C 760 640, 1280 640, 1280 690"></path>
+
+        <g class="node level-0">
+          <rect x="80" y="72" width="180" height="56" rx="14"></rect>
+          <text x="170" y="100">Versionamento</text>
+        </g>
+        <g class="node level-0">
+          <rect x="360" y="72" width="180" height="56" rx="14"></rect>
+          <text x="450" y="100">Git</text>
+        </g>
+        <g class="node level-0">
+          <rect x="720" y="72" width="180" height="56" rx="14"></rect>
+          <text x="810" y="100">Repositório Git</text>
+        </g>
+
+        <g class="node level-1">
+          <rect x="150" y="272" width="180" height="56" rx="14"></rect>
+          <text x="240" y="300">Repositório local</text>
+        </g>
+        <g class="node level-1">
+          <rect x="410" y="272" width="180" height="56" rx="14"></rect>
+          <text x="500" y="300">Repositório remoto</text>
+        </g>
+        <g class="node level-1">
+          <rect x="670" y="272" width="180" height="56" rx="14"></rect>
+          <text x="760" y="300">Diretório de trabalho</text>
+        </g>
+        <g class="node level-1">
+          <rect x="925" y="272" width="180" height="56" rx="14"></rect>
+          <text x="1015" y="300">Staging area</text>
+        </g>
+
+        <g class="node level-2">
+          <rect x="65" y="470" width="190" height="56" rx="14"></rect>
+          <text x="160" y="498"><tspan x="160">git init</tspan><tspan x="160" dy="17">e git clone</tspan></text>
+        </g>
+        <g class="node level-2">
+          <rect x="305" y="470" width="190" height="56" rx="14"></rect>
+          <text x="400" y="498">git status</text>
+        </g>
+        <g class="node level-2">
+          <rect x="555" y="470" width="190" height="56" rx="14"></rect>
+          <text x="650" y="498">git add</text>
+        </g>
+        <g class="node level-2">
+          <rect x="805" y="470" width="190" height="56" rx="14"></rect>
+          <text x="900" y="498">Commit e histórico</text>
+        </g>
+        <g class="node level-2">
+          <rect x="1055" y="470" width="190" height="56" rx="14"></rect>
+          <text x="1150" y="498">Branch</text>
+        </g>
+        <g class="node level-2">
+          <rect x="1275" y="470" width="190" height="56" rx="14"></rect>
+          <text x="1370" y="498">git commit</text>
+        </g>
+
+        <g class="node level-3">
+          <rect x="165" y="690" width="190" height="56" rx="14"></rect>
+          <text x="260" y="718">git merge</text>
+        </g>
+        <g class="node level-3">
+          <rect x="505" y="690" width="190" height="56" rx="14"></rect>
+          <text x="600" y="718">GitFlow</text>
+        </g>
+        <g class="node level-3">
+          <rect x="865" y="690" width="190" height="56" rx="14"></rect>
+          <text x="960" y="718"><tspan x="960">git push</tspan><tspan x="960" dy="17">e git pull</tspan></text>
+        </g>
+        <g class="node level-3">
+          <rect x="1185" y="690" width="190" height="56" rx="14"></rect>
+          <text x="1280" y="718">git worktree</text>
+        </g>
+      </svg>
+    </section>
+
+    <div class="notes">
+      <article class="note">
+        <h3>Como ler</h3>
+        <p>As setas apontam do pré-requisito para o conceito que depende dele.</p>
+      </article>
+      <article class="note">
+        <h3>Atividade visual</h3>
+        <p>O terminal simulado deverá atualizar o grafo ou o histórico após cada comando.</p>
+      </article>
+      <article class="note">
+        <h3>Próxima revisão</h3>
+        <p>Validar com a equipe se cada relação representa uma dependência pedagógica real.</p>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
