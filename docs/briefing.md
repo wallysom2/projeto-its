@@ -95,11 +95,11 @@ o ensino também deverá ser registrada.
 ### 3.1 Domínio candidato
 
 - **Área:** Git e versionamento de código
-- **Público-alvo:** Pessoas com interesse em programação
-- **Faixa etária ou etapa de ensino:** estudantes e pessoas em formação na área de programação
-- **Nível de conhecimento inicial esperado:** conhecimento básico de lógica de programação,
-  sem exigir experiência anterior com Git
+- **Público-alvo:** pessoas entre 15 e 35 anos com interesse em programação
+- **Nível de conhecimento inicial esperado:** noções de lógica de programação e início do
+  contato com comandos, mas nenhum conhecimento prévio de Git
 - **Idioma:** Português brasileiro, salvo decisão diferente.
+- **Duração máxima de uma sessão:** 25 minutos.
 
 ### 3.2 Recorte inicial
 
@@ -167,8 +167,20 @@ O grafo visual deste recorte está em [`grafo-git.html`](./grafo-git.html). A ta
 devem ser revisadas durante a inception para confirmar se cada seta representa um
 pré-requisito real e se não há ciclos.
 
-Fonte inicial do recorte: conceitos fundamentais e fluxo de trabalho descritos no
-enunciado da atividade, complementados pela documentação oficial do Git. A referência
+Fontes do recorte:
+
+- [Pro Git, Scott Chacon e Ben Straub](https://git-scm.com/book/pt-br/v2), referência
+  introdutória amplamente utilizada;
+- [Referência oficial do Git](https://git-scm.com/docs), para a semântica dos comandos;
+- [Documentação oficial do GitHub sobre GitHub flow](https://docs.github.com/pt/get-started/using-git/github-flow),
+  para branches, revisão e integração;
+- [Documentação oficial do GitHub sobre primeiros passos com Git](https://docs.github.com/pt/get-started/learning-to-code/getting-started-with-git),
+  para a sequência introdutória de uso;
+- [Documentação oficial de `git worktree`](https://git-scm.com/docs/git-worktree);
+- [Gitflow Workflow, Atlassian](https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow),
+  como referência complementar para GitFlow.
+
+O enunciado da atividade e o material de aula orientam a seleção pedagógica. A referência
 específica utilizada para cada conceito deverá ser registrada antes da entrega final.
 
 ### 3.4 Limites do domínio
@@ -249,7 +261,9 @@ Estado do conceito
 └── próxima ação recomendada
 ```
 
-Os nomes e os valores finais deverão ser definidos na especificação. A escolha de um modelo probabilístico, baseado em regras ou híbrido também é uma decisão da inception.
+O primeiro ciclo usará um modelo baseado em regras, com uma pontuação contínua de 0 a 100
+para cada conceito. A pontuação é uma estimativa explicável do domínio, não uma afirmação
+de que o estudante conhece exatamente uma porcentagem fixa do conteúdo.
 
 ### 4.4 Atualização do modelo
 
@@ -263,7 +277,7 @@ Cada nova evidência deverá responder:
 
 O sistema deve preservar a possibilidade de revisão da estimativa e evitar que uma única resposta determine o estado do aluno.
 
-#### Regra inicial recomendada
+#### Regra adotada para o primeiro ciclo
 
 Cada conceito começa com pontuação **0** e permanece no intervalo de 0 a 100:
 
@@ -274,16 +288,20 @@ Cada conceito começa com pontuação **0** e permanece no intervalo de 0 a 100:
 | Resposta correta após duas ou mais dicas | +5 |
 | Resposta parcialmente correta | +5 |
 | Erro após tentativa sem dica | -5 |
+| Erro após dica ou tentativa adicional | -2 |
 | Pedido de explicação ou nova tentativa | 0 |
 | Limite mínimo e máximo | 0 a 100 |
 
-Um conceito será considerado **dominado** a partir de 70 pontos. Se um pré-requisito
-necessário estiver abaixo de 50, o tutor deverá recomendar uma revisão antes de avançar.
-Essa regra é uma hipótese inicial: poderá ser ajustada após testes com as atividades.
+Um conceito com pontuação abaixo de 50 será considerado **não pronto** para liberar
+conteúdos dependentes. Entre 50 e 79, estará **em desenvolvimento**. A partir de 80,
+será considerado **apto para avançar**; para liberar um conceito, todos os seus
+pré-requisitos diretos também deverão estar em pelo menos 70. O tutor continuará podendo
+recomendar revisão mesmo depois da liberação, caso surjam erros recorrentes.
 
 Limitações conhecidas: a regra não mede esquecimento ao longo do tempo, pode contar um
 acerto por tentativa ou chute como evidência positiva e trata atividades com dificuldades
-diferentes de forma simplificada.
+diferentes de forma simplificada. A pontuação não deve ser interpretada como uma medição
+psicométrica precisa; ela serve para orientar a próxima atividade dentro do protótipo.
 
 ### 4.5 Transparência e controle
 
@@ -315,14 +333,16 @@ As três inspirações abaixo foram selecionadas a partir do material
 
 | Teoria ou ideia | Aplicação no ITS | Laço |
 |---|---|---|
-| Cognitivismo e teoria da carga cognitiva (Miller/Sweller) | Apresentar um comando por vez, reduzir informações visuais desnecessárias e usar o grafo para organizar os pré-requisitos | Externo e interno |
-| Construtivismo e metodologias ativas (Piaget/Papert; PBL/IBL) | Propor problemas de versionamento para o estudante escolher e executar comandos, tratando erros como oportunidade de revisão | Interno |
+| Cognitivismo e teoria da carga cognitiva (George Miller/John Sweller) | Apresentar um comando ou transformação por vez, reduzir informações visuais desnecessárias e usar o grafo para organizar os pré-requisitos | Externo e interno |
+| Construtivismo e metodologias ativas (Jean Piaget/Seymour Papert) | Propor problemas de versionamento para o estudante escolher e executar comandos, tratando erros como oportunidade de revisão | Interno |
 | Sociointeracionismo e Zona de Desenvolvimento Proximal (Vygotsky) | Oferecer dicas graduais e explicações contextualizadas, funcionando como mediador entre o que o estudante faz sozinho e o que consegue fazer com ajuda | Interno |
 
 Essas escolhas justificam funcionalidades concretas: grafo progressivo, simulador de
 terminal, feedback após cada tentativa, dicas graduais e recomendação de revisão de
-pré-requisitos. O material de aula será complementado pelas referências bibliográficas
-completas na versão final do pré-projeto.
+pré-requisitos. A aprendizagem para o domínio, também apresentada no material de aula,
+será usada como estratégia de controle de avanço, mas não contará como uma quarta teoria
+obrigatória: o limiar de 80 e a exigência de pré-requisitos atendem a essa função.
+As referências bibliográficas completas serão registradas na versão final do pré-projeto.
 
 ### 5.2 Princípios pedagógicos iniciais
 
@@ -399,18 +419,22 @@ O sistema não deve:
 
 ### 6.1 Divisão do trabalho
 
-As responsabilidades individuais serão definidas pela equipe fora deste briefing, durante o
-planejamento do desenvolvimento. A tabela abaixo fica como referência para essa divisão:
+O grupo é formado por três desenvolvedores. Os integrantes não serão identificados por
+nome no pré-projeto. Todos atuarão como desenvolvedores full-stack conforme a necessidade,
+usando SDD para transformar decisões em especificações e incrementos implementáveis.
+As responsabilidades serão distribuídas por capacidade e poderão alternar entre os
+integrantes:
 
 | Integrante | Responsabilidade principal | Entregas |
 |---|---|---|
-| A definir pela equipe | Modelo de domínio e grafo | Grafo, conceitos e fontes |
-| A definir pela equipe | Modelo de aluno e testes | Pontuação, regras e cenários |
-| A definir pela equipe | Interface e comportamento do tutor | Terminal simulado e visualizações |
-| A definir pela equipe | Integração, repositório e apresentação | Integração, revisão e demonstração |
+| Grupo de três Devs | Modelo de domínio e grafo | Grafo, conceitos e fontes |
+| Grupo de três Devs | Modelo de aluno e testes | Pontuação, regras e cenários |
+| Grupo de três Devs | Interface e comportamento do tutor | Terminal simulado e visualizações |
+| Grupo de três Devs | Integração, repositório e apresentação | Integração, revisão e demonstração |
 
-Registrar também o que será feito em conjunto, como a revisão do grafo e o teste do ITS com
-pessoas de fora do grupo.
+Serão feitas em conjunto a revisão do grafo, a revisão das especificações SDD, a integração
+das capacidades e a preparação da apresentação. O grupo também deverá testar o ITS com
+pessoas de fora da equipe, quando isso for viável no prazo.
 
 ## 7. Escopo inicial e fora de escopo
 
@@ -435,8 +459,9 @@ pessoas de fora do grupo.
 
 O terminal será um **simulador didático**: as atividades apresentarão questões e práticas
 controladas, atualizarão um estado visual de repositório e explicarão o efeito dos comandos.
-Não será executado código ou comando diretamente no computador do estudante. A decisão sobre
-usar banco de dados real ou persistência além da sessão ficará para uma etapa posterior.
+Não será executado código ou comando diretamente no computador do estudante. O protótipo
+será avaliado inicialmente em uma sessão de até 25 minutos; persistência entre sessões e
+banco de dados permanecem fora do primeiro ciclo.
 
 ## 7.1 Fluxo de uso inicial
 
@@ -506,3 +531,8 @@ O briefing estará pronto para virar especificação quando:
 | D-008 | Usar um terminal simulado com questões e práticas controladas | Ensinar o efeito dos comandos sem executar ações no computador do estudante | Confirmada |
 | D-009 | Adiar a decisão sobre banco de dados e persistência | Permitir que a equipe valide primeiro a experiência pedagógica | Confirmada |
 | D-010 | Adotar 18 conceitos no primeiro grafo | Manter o domínio dentro do intervalo recomendado pelo enunciado | Confirmada |
+| D-011 | Trabalhar com três Devs full-stack, sem identificação nominal | Permitir divisão flexível por capacidade e uso de SDD | Confirmada |
+| D-012 | Definir o público entre 15 e 35 anos, com lógica básica, início em comandos e zero conhecimento de Git | Ajustar linguagem, dificuldade e duração das atividades | Confirmada |
+| D-013 | Limitar uma sessão a 25 minutos | Manter o protótipo compatível com a demonstração e o escopo acadêmico | Confirmada |
+| D-014 | Usar pontuação contínua de 0 a 100 por conceito, com avanço a partir de 80 e pré-requisitos a partir de 70 | Representar domínio de forma quantitativa, explicável e adaptativa | Confirmada |
+| D-015 | Usar cognitivismo, construtivismo e sociointeracionismo como bases teóricas principais | Relacionar carga cognitiva, prática ativa e dicas graduais a funcionalidades do ITS | Confirmada |

@@ -1,212 +1,271 @@
-# Processo de inception, Git e SDD
+# Processo — ITS de Git
 
-> **Status:** processo inicial do projeto  
-> **Escopo:** organizar a passagem da ideia do ITS para uma especificação implementável, sem iniciar a implementação neste momento.
+> **Status:** processo inicial do projeto
+> **Metodologia:** SDD (Spec-Driven Development)
+> **Escopo:** conduzir o projeto do pré-projeto à implementação e avaliação do ITS sem
+> iniciar código antes de existir uma especificação aprovada.
 
-## 1. Objetivo do processo
+Este documento define **como** o grupo trabalha. O [briefing](./briefing.md) define
+**o que** será construído. As especificações em `docs/specs/` detalham cada capacidade
+implementável.
 
-Este documento define como o projeto será conduzido antes e durante a futura implementação:
-
-1. entender o problema educacional;
-2. delimitar o domínio;
-3. definir o modelo do aluno e o modelo pedagógico;
-4. transformar decisões em especificações testáveis;
-5. implementar em pequenos incrementos;
-6. validar o comportamento técnico e pedagógico;
-7. manter histórico das decisões no Git.
-
-O documento principal da primeira etapa é o [briefing](./briefing.md).
-
-## 2. O que é SDD neste projeto
-
-Neste trabalho, **SDD** significa **Spec-Driven Development**: desenvolver a partir de especificações claras, versionadas e verificáveis.
-
-A especificação não será um documento burocrático produzido depois do código. Ela será o acordo de trabalho que conecta a intenção pedagógica ao comportamento esperado do sistema.
-
-### 2.1 Princípios
+## 1. Princípios de trabalho
 
 - Especificar antes de implementar.
-- Escrever comportamento observável, não apenas intenção.
-- Separar decisões confirmadas de hipóteses.
-- Fazer cada requisito ter critérios de aceitação.
-- Manter domínio, modelo do aluno e modelo pedagógico coerentes.
-- Revisar a especificação quando a evidência contrariar uma hipótese.
-- Implementar apenas o que estiver dentro do escopo acordado.
+- Escrever comportamento observável, não apenas intenções.
+- Manter separadas decisões confirmadas, hipóteses e pendências.
+- Fazer cada requisito possuir um critério de aceitação verificável.
+- Implementar em incrementos pequenos e demonstráveis.
+- Preservar a coerência entre domínio, modelo do aluno e modelo pedagógico.
+- Revisar a especificação quando os testes ou a avaliação contrariarem uma hipótese.
+- Não incluir capacidades fora do escopo acordado.
+- Não armazenar dados desnecessários ou sensíveis.
 
-### 2.2 Fluxo SDD
+## 2. Fluxo obrigatório do SDD
+
+Todo trabalho, incluindo novas capacidades, correções e refatorações, segue esta ordem:
 
 ```text
-Briefing → Inception → Especificação → Revisão
-    ↑                                      ↓
-    └── Avaliação ← Testes ← Implementação
+Briefing → Spec → Plano → Código → Validação → Integração
 ```
 
-Para cada capacidade do ITS:
+### 2.1 Briefing
 
-1. registrar o problema e o objetivo;
-2. escrever cenários de uso;
-3. definir regras e dados necessários;
-4. transformar os cenários em critérios de aceitação;
-5. revisar a especificação com foco pedagógico e técnico;
-6. implementar o menor incremento que satisfaz os critérios;
-7. testar comportamento esperado e casos-limite;
-8. avaliar evidências e atualizar a especificação, se necessário.
+O briefing registra o problema educacional, o público, os objetivos de aprendizagem,
+o grafo, o modelo do aluno, o modelo pedagógico, o fluxo de uso e os limites do ITS.
 
-## 3. Fases do projeto
+Uma decisão só deve ser tratada como confirmada quando estiver registrada no briefing
+ou no registro de decisões.
 
-### Fase 0 — Preparação
+### 2.2 Spec
 
-- criar a estrutura inicial de documentação;
-- alinhar objetivo, restrições e forma de trabalho;
-- abrir o primeiro registro no Git;
-- identificar decisões que dependem do grupo.
+Antes de escrever código, o grupo deve criar ou atualizar uma especificação para a
+capacidade. A spec deve conter:
 
-**Saída:** briefing e processo inicial.
+- objetivo pedagógico e problema que resolve;
+- contexto, usuário e estado inicial;
+- jornada ou fluxo de uso;
+- regras observáveis;
+- entradas, saídas e estados intermediários;
+- tratamento de erros e casos-limite;
+- dados necessários e finalidade de cada dado;
+- fora de escopo;
+- cenários de aceitação;
+- evidência técnica e pedagógica de validação.
 
-### Fase 1 — Inception
+A spec deve ser revisada e aprovada pelo grupo antes do plano e da implementação.
+Se houver rejeição ou ambiguidade, a spec deve ser ajustada antes de prosseguir.
 
-- escolher domínio e público-alvo;
-- definir problema, objetivo de aprendizagem e cenário de uso;
-- construir o mapa de conceitos;
-- definir a primeira versão do modelo do aluno;
-- definir intervenções e regras do modelo pedagógico;
-- registrar riscos, ética, privacidade e critérios de sucesso.
+### 2.3 Plano
 
-**Saída:** briefing aprovado para especificação.
+Com a spec aprovada, o trabalho deve ser dividido em tarefas atômicas:
 
-### Fase 2 — Especificação SDD
+- cada tarefa deve ter objetivo e critério de aceitação próprios;
+- a ordem deve respeitar as dependências;
+- cada tarefa deve alterar somente os arquivos necessários;
+- tarefas devem ser pequenas o suficiente para uma revisão clara;
+- o plano deve indicar os testes ou evidências esperados.
 
-- dividir o produto em capacidades pequenas;
-- criar uma especificação por capacidade;
-- escrever cenários no formato Dado/Quando/Então;
-- definir entradas, saídas, regras, estados e erros;
-- mapear cada requisito a um teste ou evidência de validação;
-- revisar inconsistências entre as especificações.
+O grupo deve aprovar o plano antes de iniciar o código. Um plano rejeitado deve ser
+revisado, não executado parcialmente.
 
-**Saída:** backlog especificado e pronto para implementação.
+### 2.4 Código
 
-### Fase 3 — Implementação incremental
+Com spec e plano aprovados:
 
-- selecionar uma especificação priorizada;
-- criar uma branch de trabalho;
-- implementar apenas o necessário;
-- manter o modelo pedagógico e o comportamento observável alinhados;
+- ler os arquivos relevantes antes de editar;
+- implementar uma tarefa por vez;
+- alterar apenas o escopo da tarefa atual;
+- reutilizar padrões e helpers já existentes;
 - atualizar documentação diretamente relacionada;
-- executar testes e revisão antes do merge.
+- não introduzir decisões pedagógicas que não estejam documentadas;
+- registrar erros explicitamente, sem ocultar falhas com valores padrão indevidos.
 
-**Saída:** incremento integrado e demonstrável.
+### 2.5 Validação
 
-### Fase 4 — Avaliação
+Após cada tarefa:
 
-- verificar critérios de aceitação;
-- testar cenários normais e casos-limite;
-- observar qualidade do feedback e das recomendações;
-- avaliar se o modelo do aluno está coerente com as evidências;
-- registrar limitações e próximos experimentos.
+1. executar os testes e verificações adequados;
+2. testar os cenários de aceitação da spec;
+3. testar casos-limite e respostas inválidas;
+4. verificar o impacto no modelo do aluno e nas recomendações;
+5. registrar a evidência obtida;
+6. corrigir falhas antes de integrar.
 
-**Saída:** evidências, decisões revisadas e próximo ciclo priorizado.
+A capacidade só está pronta quando os critérios de aceitação forem verificáveis e a
+documentação estiver consistente com o comportamento implementado.
 
-## 4. Artefatos de trabalho
+### 2.6 Integração
 
-| Artefato | Finalidade | Momento |
-|---|---|---|
-| `docs/briefing.md` | Registrar a visão, domínio e modelos do ITS | Inception |
-| `docs/processo.md` | Registrar o processo de trabalho | Inception e execução |
-| Especificação de capacidade | Descrever um comportamento implementável | Antes de codificar |
-| Cenários de aceitação | Tornar o comportamento verificável | Durante a especificação |
-| Registro de decisões | Preservar motivos e mudanças de direção | Sempre que uma decisão mudar |
-| Evidências de avaliação | Verificar comportamento e hipótese pedagógica | Após cada incremento |
+Depois da validação:
 
-As especificações futuras poderão ser organizadas em `docs/specs/`, mantendo nomes orientados à capacidade, por exemplo:
+- revisar a mudança por Pull Request;
+- confirmar que a implementação atende à spec;
+- confirmar que os testes foram executados;
+- registrar limitações que permanecerem;
+- integrar somente após a revisão do grupo;
+- atualizar o índice ou o status da spec.
+
+## 3. Estrutura das especificações
+
+As specs devem ficar em `docs/specs/`, com um arquivo Markdown por capacidade e um
+índice em `docs/specs/README.md`.
+
+Exemplos de capacidades:
 
 ```text
 docs/
 ├── briefing.md
 ├── processo.md
 └── specs/
+    ├── README.md
     ├── diagnostico-inicial.md
+    ├── modelo-do-aluno.md
     ├── feedback-e-dicas.md
-    └── recomendacao-de-atividade.md
+    ├── recomendacao-de-atividade.md
+    └── terminal-simulado.md
 ```
 
-## 5. Modelo de uma especificação SDD
-
-Cada especificação deve conter, no mínimo:
+Modelo mínimo:
 
 ```markdown
 # Nome da capacidade
 
+## Prioridade e status
+
 ## Objetivo
-Qual problema educacional esta capacidade resolve?
 
 ## Contexto
-Quais conceitos, usuários e estados estão envolvidos?
+
+## Jornada do usuário
 
 ## Regras
-- Regra observável 1
-- Regra observável 2
+
+## Dados e estados
+
+## Tratamento de erros e limites
 
 ## Cenários de aceitação
+
 ### Cenário: descrição
 - Dado que ...
 - Quando ...
 - Então ...
 
-## Dados e privacidade
-Quais dados entram, saem e por que são necessários?
-
 ## Fora de escopo
-O que esta capacidade não deve fazer?
 
 ## Evidência de validação
-Como saberemos que o comportamento está correto e pedagogicamente adequado?
 ```
 
-## 6. Fluxo Git inicial
+O índice deve informar a prioridade, o status, a branch ativa e o Pull Request
+relacionado, quando houver. Uma spec concluída deve ser marcada como concluída no
+índice sem apagar seu histórico de decisões.
 
-O Git será usado para manter a evolução rastreável, principalmente das decisões de produto e das especificações.
+## 4. Fases do projeto
 
-### 6.1 Primeiro fluxo
+### Fase 1 — Inception e pré-projeto
 
-Quando o repositório for inicializado, o fluxo recomendado será:
+- fechar o público e o domínio;
+- revisar o grafo e seus pré-requisitos;
+- definir os objetivos de aprendizagem;
+- definir o modelo do aluno e a regra de atualização;
+- selecionar as teorias e vinculá-las a funcionalidades;
+- definir o fluxo, os limites e os critérios de sucesso;
+- registrar as decisões no briefing.
+
+**Saída:** briefing aprovado para especificação.
+
+### Fase 2 — Especificação
+
+- dividir o ITS em capacidades;
+- criar as specs prioritárias;
+- escrever cenários de aceitação;
+- definir dados, estados, erros e evidências;
+- revisar dependências e inconsistências entre specs.
+
+**Saída:** backlog de specs priorizado e pronto para implementação.
+
+### Fase 3 — Implementação incremental
+
+- selecionar a próxima spec aprovada;
+- criar a branch correspondente;
+- executar o plano em tarefas atômicas;
+- validar cada tarefa;
+- abrir Pull Request.
+
+**Saída:** incremento demonstrável e revisado.
+
+### Fase 4 — Avaliação
+
+- executar os cenários normais e de erro;
+- verificar as pontuações do modelo do aluno;
+- testar os casos de aluno que acerta, erra e tem desempenho misto;
+- verificar recomendações e pré-requisitos;
+- avaliar clareza do feedback e das visualizações;
+- registrar limitações e mudanças necessárias.
+
+**Saída:** evidências para o relatório e decisões para o próximo ciclo.
+
+## 5. Gitflow do projeto
+
+O repositório usará o seguinte fluxo:
+
+```text
+main ← develop ← feature/<capacidade>
+```
+
+### 5.1 Branches
+
+| Branch | Finalidade |
+|---|---|
+| `main` | Versão integrada, estável e demonstrável |
+| `develop` | Base de integração do desenvolvimento |
+| `feature/<capacidade>` | Implementação de uma spec ou capacidade |
+| `docs/<tema>` | Alteração de briefing, processo ou documentação |
+| `test/<capacidade>` | Testes e experimentos de validação |
+| `fix/<problema>` | Correção de comportamento já integrado |
+
+Não é permitido trabalhar diretamente em `main` ou `develop`.
+
+### 5.2 Fluxo de uma capacidade
+
+1. Confirmar que existe uma spec aprovada.
+2. Atualizar a base local de `develop`.
+3. Criar uma branch específica para a capacidade.
+4. Executar o plano e validar as tarefas.
+5. Fazer commits pequenos e coerentes.
+6. Publicar a branch.
+7. Abrir Pull Request para `develop`.
+8. Aguardar revisão de pelo menos outro integrante.
+9. Corrigir os apontamentos e atualizar os testes, quando necessário.
+10. Integrar em `develop` após aprovação.
+11. Promover para `main` somente quando o incremento estiver demonstrável e validado.
+
+Exemplo:
 
 ```bash
-git init
-git add docs/briefing.md docs/processo.md
-git commit -m "docs: criar briefing e processo do ITS"
+git switch develop
+git pull --ff-only
+git switch -c feature/terminal-simulado
+
+# implementar e validar a capacidade
+git add <arquivos-especificos>
+git commit -m "feat(terminal): simular comando de criação de branch"
+git push -u origin feature/terminal-simulado
 ```
 
-Se o projeto remoto já existir, configurar o remoto e publicar a branch principal conforme o ambiente da equipe:
+O merge de uma feature para `develop` deve ocorrer pelo Pull Request. Não fazer merge
+local direto em `main` ou `develop`.
 
-```bash
-git remote add origin <URL_DO_REPOSITORIO>
-git branch -M main
-git push -u origin main
-```
+### 5.3 Commits
 
-`<URL_DO_REPOSITORIO>` é um marcador intencional e não deve ser substituído por credenciais ou valores inventados.
+Os commits devem representar uma unidade coerente de mudança e não devem esconder
+decisões incompletas.
 
-### 6.2 Branches
-
-- `main`: versão integrada e demonstrável.
-- `docs/<tema>`: ajustes de briefing, processo ou especificações.
-- `feat/<capacidade>`: implementação de uma capacidade especificada.
-- `test/<capacidade>`: testes ou experimentos de validação.
-- `fix/<problema>`: correção de comportamento já integrado.
-
-Exemplos:
-
-```bash
-git switch -c docs/definir-dominio
-git switch -c feat/feedback-e-dicas
-```
-
-### 6.3 Commits
-
-Os commits devem ser pequenos, coerentes e descrever uma unidade de mudança. Sugestão de prefixos:
+Prefixos recomendados:
 
 - `docs:` documentação e decisões;
-- `spec:` novas especificações ou mudanças de critérios;
+- `spec:` criação ou alteração de especificação;
 - `feat:` nova capacidade;
 - `test:` testes e evidências;
 - `fix:` correção;
@@ -215,87 +274,69 @@ Os commits devem ser pequenos, coerentes e descrever uma unidade de mudança. Su
 Exemplos:
 
 ```text
-docs: delimitar domínio de matemática básica
-spec: definir cenários de feedback graduado
-feat: implementar atualização do estado do conceito
-test: cobrir recomendação após erro conceitual
+docs: definir público e duração da sessão
+spec: descrever atualização do modelo do aluno
+feat(tutor): recomendar revisão de pré-requisito
+test(modelo): validar pontuação após uso de dica
 ```
 
-Não usar commits para esconder decisões incompletas. Se uma hipótese mudar, registrar o motivo na documentação e fazer um commit identificável.
+Quando uma hipótese mudar, registrar o motivo no briefing, na spec ou no registro de
+decisões e criar um commit identificável.
 
-### 6.4 Pull requests e revisão
+### 5.4 Revisão por Pull Request
 
-Cada mudança relevante deve ser revisada antes de entrar em `main`. A descrição da mudança deve informar:
+Toda mudança relevante deve informar:
 
-- qual especificação atende;
+- qual spec atende;
 - qual comportamento foi alterado;
 - quais testes ou evidências foram executados;
 - quais limitações permanecem;
-- se houve mudança no briefing ou no modelo pedagógico.
+- se briefing, grafo, modelo do aluno ou modelo pedagógico foram alterados.
 
 Checklist mínimo:
 
-- [ ] A mudança atende a uma especificação existente.
-- [ ] Os critérios de aceitação estão verificáveis.
+- [ ] A mudança atende a uma spec aprovada.
+- [ ] O critério de aceitação é verificável.
 - [ ] Os testes correspondentes foram executados.
-- [ ] O comportamento não cria uma recomendação pedagógica sem justificativa.
+- [ ] O comportamento respeita os pré-requisitos.
+- [ ] A recomendação pedagógica possui justificativa.
 - [ ] A documentação diretamente relacionada foi atualizada.
 - [ ] Não foram adicionados dados desnecessários ou sensíveis.
 
-## 7. Priorização da inception
+## 6. Critérios de pronto
 
-A ordem inicial de trabalho será:
+### Uma decisão
 
-1. escolher o domínio;
-2. definir estudante-alvo e objetivo de aprendizagem;
-3. construir o mapa de conceitos;
-4. definir a evidência de domínio;
-5. descrever o modelo do aluno;
-6. selecionar intervenções pedagógicas;
-7. escrever os primeiros cenários SDD;
-8. revisar escopo, riscos e critérios de avaliação.
+- [ ] Possui justificativa ou hipótese explícita.
+- [ ] Seu impacto pedagógico e técnico foi analisado.
+- [ ] Está registrada de forma compreensível.
+- [ ] Pendências relacionadas estão identificadas.
 
-Uma etapa só deve ser considerada concluída quando houver uma saída documentada e uma decisão explícita sobre as perguntas pendentes.
-
-## 8. Critérios de pronto
-
-### Para uma decisão da inception
-
-- [ ] Existe uma justificativa ou hipótese.
-- [ ] O impacto no domínio, aluno ou pedagogia foi analisado.
-- [ ] A decisão é compreensível por alguém que não participou da conversa.
-- [ ] As perguntas em aberto estão registradas.
-
-### Para uma especificação
+### Uma spec
 
 - [ ] O objetivo pedagógico está claro.
 - [ ] O comportamento é observável.
-- [ ] Há cenários de aceitação.
+- [ ] Há regras e cenários de aceitação.
 - [ ] Casos de erro e limites estão descritos.
-- [ ] Dados necessários e sua finalidade estão explícitos.
+- [ ] Dados necessários e finalidade estão explícitos.
 - [ ] Existe uma forma de validar a hipótese.
 
-### Para um incremento implementado
+### Um incremento
 
-- [ ] A especificação correspondente foi revisada.
+- [ ] A spec e o plano foram aprovados.
+- [ ] As tarefas foram implementadas sem ampliar o escopo.
 - [ ] Os testes passaram.
-- [ ] A alteração foi revisada por outra pessoa ou pelo processo definido pela equipe.
-- [ ] A documentação está consistente.
-- [ ] O commit ou pull request explica a mudança.
+- [ ] Os cenários de aceitação foram verificados.
+- [ ] A mudança foi revisada por outro integrante.
+- [ ] O Pull Request explica a alteração e as limitações.
 
-## 9. Próxima sessão de trabalho
+## 7. Próximo ciclo
 
-Essa decisão foi tomada: o domínio será **Git e versionamento de código** e o público-alvo
-será formado por **pessoas com interesse em programação**. A próxima sessão deve definir:
+Antes de iniciar a implementação, o grupo deve:
 
-- a revisão final dos pré-requisitos do grafo;
-- as fontes bibliográficas específicas de cada conceito;
-- os cenários SDD para o terminal simulado;
-- os critérios de aceitação das visualizações de branches, commits, merges e worktrees.
-
-Ao final da próxima sessão, atualizar a seção **3. Domínio de conhecimento**, as perguntas e
-decisões pendentes, o primeiro mapa de conceitos e a prioridade do primeiro cenário SDD.
-
-As responsabilidades individuais serão divididas pela equipe fora deste documento durante o
-desenvolvimento. A visualização HTML/CSS do grafo é um artefato de documentação da inception,
-não a implementação do ITS.
+1. finalizar a revisão do grafo;
+2. registrar as fontes específicas dos conceitos;
+3. criar o índice de specs;
+4. escrever e aprovar a spec do diagnóstico inicial;
+5. escrever e aprovar a spec do modelo do aluno;
+6. só então iniciar a primeira branch de implementação.
