@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { CONCEPTS, type Concept, effectivePrerequisites, findCycle, getConcept } from "./concepts";
+
+describe("grafo de conceitos (spec 01)", () => {
+  it("tem os 18 conceitos do briefing, 12 no MVP", () => {
+    expect(CONCEPTS).toHaveLength(18);
+    expect(CONCEPTS.filter((c) => c.inMvp)).toHaveLength(12);
+  });
+
+  it("não tem ids duplicados nem pré-requisitos inexistentes", () => {
+    const ids = new Set(CONCEPTS.map((c) => c.id));
+    expect(ids.size).toBe(CONCEPTS.length);
+    for (const c of CONCEPTS) {
+      for (const p of c.prerequisites) expect(ids.has(p), `${c.id} → ${p}`).toBe(true);
+    }
+  });
+
+  it("não tem ciclos", () => {
+    expect(findCycle()).toBeNull();
+  });
+
+  it("detecta um ciclo quando existe", () => {
+    const cyclic = [
+      { id: "git", label: "", level: 0, prerequisites: ["versionamento"], inMvp: true },
+      { id: "versionamento", label: "", level: 0, prerequisites: ["git"], inMvp: true },
+    ] as Concept[];
+    expect(findCycle(cyclic)).not.toBeNull();
+  });
+
+  it("todo pré-requisito do MVP tem nível menor ou igual ao do conceito", () => {
+    for (const c of CONCEPTS) {
+      for (const p of c.prerequisites) expect(getConcept(p).level).toBeLessThanOrEqual(c.level);
+    }
+  });
+
+  it("ignora Repositório remoto como pré-requisito do git init no MVP (D-017)", () => {
+    expect(effectivePrerequisites("git-init-clone").map((p) => p.id)).toEqual(["repositorio-local"]);
+  });
+
+  it("lança erro para conceito desconhecido", () => {
+    // @ts-expect-error id inválido de propósito
+    expect(() => getConcept("inexistente")).toThrow(/desconhecido/);
+  });
+});
