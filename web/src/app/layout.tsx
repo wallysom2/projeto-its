@@ -21,6 +21,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
+      // Extensões do navegador (ex.: gravadores de tela) adicionam atributos ao <html>
+      // antes da hidratação; isso evita o aviso sem esconder erros do resto da página.
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
