@@ -1,6 +1,6 @@
 // Interpretador do terminal didático (spec 03).
 // Contrato: run(state, input) → { state, lines, effects } — função pura.
-import { commitId, computeStatus, headSnapshot, type RepoState } from "./repo";
+import { commitId, computeStatus, emptyRepo, headSnapshot, type RepoState, type Snapshot } from "./repo";
 
 export const MAX_COMMAND_LENGTH = 200;
 const REPO_PATH = "/projeto/.git/";
@@ -305,6 +305,17 @@ function gitLog(state: RepoState, args: string[]): RunResult {
     }
   });
   return ok(state, lines);
+}
+
+/** Monta um estado executando comandos a partir dos arquivos dados. Falha se algum comando der erro. */
+export function replay(files: Snapshot, ...commands: string[]): RepoState {
+  let state = emptyRepo(files);
+  for (const command of commands) {
+    const result = run(state, command);
+    if (result.error) throw new Error(`Estado inválido: "${command}" falhou`);
+    state = result.state;
+  }
+  return state;
 }
 
 // Reexporta utilidades úteis para a interface.

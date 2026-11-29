@@ -3,7 +3,7 @@
 ## Prioridade e status
 
 - **Prioridade:** P1 (MVP)
-- **Status:** rascunho para revisão do grupo
+- **Status:** aprovada (PR #1)
 - **Decisões relacionadas:** D-007, D-016, D-018
 
 ## Objetivo
