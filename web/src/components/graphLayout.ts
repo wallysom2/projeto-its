@@ -2,17 +2,21 @@
 // da esquerda para a direita, para que toda seta aponte para a direita.
 import { CONCEPTS, type ConceptId, getConcept } from "@/domain/concepts";
 
-export const NODE_W = 116;
-export const NODE_H = 50;
-const COL_W = 132;
-const ROW_H = 64;
-const PAD = 12;
+// Medidas do ConceptMap do Ramo (docs/design-system/components/ConceptMap).
+export const NODE_H = 44;
+const NODE_MIN_W = 112;
+const COL_GAP = 52;
+const ROW_H = 72;
+const PAD = 8;
 
 export interface NodeBox {
   id: ConceptId;
   x: number;
   y: number;
-  lines: string[];
+  width: number;
+  label: string;
+  /** Nomes de comando (git ...) usam a fonte mono, como no protótipo. */
+  mono: boolean;
 }
 
 export interface Edge {
@@ -21,12 +25,23 @@ export interface Edge {
   d: string;
 }
 
-/** Rótulos mais curtos só para caber nos nós do grafo. */
+/** Rótulos curtos, numa linha só, para os nós do mapa. */
 const GRAPH_LABEL: Partial<Record<ConceptId, string>> = {
   versionamento: "Versionamento",
+  historico: "Histórico",
   "git-init-clone": "git init",
   "sincronizacao-remoto": "git push e pull",
 };
+
+export function graphLabel(id: ConceptId): string {
+  return GRAPH_LABEL[id] ?? getConcept(id).label;
+}
+
+/** Largura estimada do nó para o rótulo caber numa linha (13px sans ou 12px mono, padding 14). */
+export function nodeWidth(label: string, mono: boolean): number {
+  const charWidth = mono ? 7.3 : 7.1;
+  return Math.max(NODE_MIN_W, Math.ceil(label.length * charWidth) + 30);
+}
 
 export function depthOf(id: ConceptId, memo = new Map<ConceptId, number>()): number {
   const cached = memo.get(id);
@@ -37,15 +52,10 @@ export function depthOf(id: ConceptId, memo = new Map<ConceptId, number>()): num
   return depth;
 }
 
-/** Quebra rótulos longos em duas linhas, no espaço mais próximo do meio. */
-export function wrapLabel(text: string, max = 15): string[] {
-  if (text.length <= max || !text.includes(" ")) return [text];
-  const mid = text.length / 2;
-  let best = -1;
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === " " && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
-  }
-  return [text.slice(0, best), text.slice(best + 1)];
+/** `a` é pré-requisito (direto ou indireto) de `b`? */
+export function isAncestor(a: ConceptId, b: ConceptId): boolean {
+  const prereqs = getConcept(b).prerequisites;
+  return prereqs.includes(a) || prereqs.some((p) => isAncestor(a, p));
 }
 
 export interface GraphLayout {
@@ -62,40 +72,58 @@ export function layoutConcepts(ids: readonly ConceptId[]): GraphLayout {
   const ordered = CONCEPTS.filter((c) => included.has(c.id)).map((c) => c.id);
   const depths = [...new Set(ordered.map((id) => depthOf(id, memo)))].sort((a, b) => a - b);
   const columnOf = new Map(depths.map((d, i) => [d, i]));
-  const columns = new Map<number, ConceptId[]>();
+  const columns: ConceptId[][] = depths.map(() => []);
+  for (const id of ordered) columns[columnOf.get(depthOf(id, memo))!].push(id);
+
+  const boxes = new Map<ConceptId, { label: string; mono: boolean; width: number }>();
   for (const id of ordered) {
-    const col = columnOf.get(depthOf(id, memo))!;
-    columns.set(col, [...(columns.get(col) ?? []), id]);
+    const label = graphLabel(id);
+    const mono = label.startsWith("git ");
+    boxes.set(id, { label, mono, width: nodeWidth(label, mono) });
   }
-  const maxRows = Math.max(1, ...[...columns.values()].map((col) => col.length));
+
+  // Cada coluna tem a largura do seu nó mais largo; os nós ficam alinhados à esquerda.
+  const colX: number[] = [];
+  let x = PAD;
+  for (const col of columns) {
+    colX.push(x);
+    x += Math.max(...col.map((id) => boxes.get(id)!.width)) + COL_GAP;
+  }
+  const width = x - COL_GAP + PAD;
+  const maxRows = Math.max(1, ...columns.map((col) => col.length));
   const height = PAD * 2 + (maxRows - 1) * ROW_H + NODE_H;
-  const width = PAD * 2 + (columns.size - 1) * COL_W + NODE_W;
 
+  // Coluna a coluna, cada nó fica perto da altura média dos seus pré-requisitos
+  // (baricentro), para as curvas não se cruzarem à toa.
   const nodes = new Map<ConceptId, NodeBox>();
-  for (const [col, list] of columns) {
-    list.forEach((id, row) => {
-      const offset = (row - (list.length - 1) / 2) * ROW_H;
-      nodes.set(id, {
-        id,
-        x: PAD + col * COL_W,
-        y: height / 2 + offset - NODE_H / 2,
-        lines: wrapLabel(GRAPH_LABEL[id] ?? getConcept(id).label),
-      });
+  columns.forEach((col, c) => {
+    const bary = (id: ConceptId) => {
+      const ys = getConcept(id).prerequisites.map((p) => nodes.get(p)?.y).filter((y): y is number => y !== undefined);
+      return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : Number.POSITIVE_INFINITY;
+    };
+    const sorted = c === 0 ? col : [...col].sort((a, b) => bary(a) - bary(b));
+    sorted.forEach((id, row) => {
+      const offset = (row - (sorted.length - 1) / 2) * ROW_H;
+      nodes.set(id, { id, x: colX[c], y: height / 2 + offset - NODE_H / 2, ...boxes.get(id)! });
     });
-  }
+  });
 
+  // Curvas com tangente horizontal, da borda direita do pré-requisito à esquerda do dependente.
   const edges: Edge[] = [];
   for (const id of ordered) {
     const to = nodes.get(id)!;
-    for (const p of getConcept(id).prerequisites) {
-      const from = nodes.get(p);
-      if (!from) continue;
-      const x1 = from.x + NODE_W;
+    const shownPrereqs = getConcept(id).prerequisites.filter((p) => nodes.has(p));
+    for (const p of shownPrereqs) {
+      const from = nodes.get(p)!;
+      // Redução transitiva: se outro pré-requisito visível já depende de p, a ligação
+      // p → id é coberta pelo caminho p → … → id e não é desenhada.
+      if (shownPrereqs.some((q) => q !== p && isAncestor(p, q))) continue;
+      const x1 = from.x + from.width;
       const y1 = from.y + NODE_H / 2;
       const x2 = to.x;
       const y2 = to.y + NODE_H / 2;
-      const mx = (x1 + x2) / 2;
-      edges.push({ from: p, to: id, d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2 - 4} ${y2}` });
+      const k = Math.max(30, (x2 - x1) / 2);
+      edges.push({ from: p, to: id, d: `M ${x1} ${y1} C ${x1 + k} ${y1}, ${x2 - k} ${y2}, ${x2} ${y2}` });
     }
   }
   return { nodes, edges, width, height };
@@ -106,30 +134,26 @@ export const GRAPH_LAYOUT = layoutConcepts(CONCEPTS.map((c) => c.id));
 const dependentsOf = (id: ConceptId) => CONCEPTS.filter((c) => c.prerequisites.includes(id)).map((c) => c.id);
 
 /**
- * Vizinhança do conceito atual para o mapa (Ramo: 5 a 8 nós). Busca em largura no grafo
- * sem direção: primeiro distância 1, depois 2 (pré-requisitos antes de dependentes), até 8
- * nós; se ficar com menos de 5, inclui a distância 3.
+ * Vizinhança do conceito atual para o mapa (Ramo: 5 a 8 nós), como no protótipo: os
+ * pré-requisitos diretos, os dependentes, os pré-requisitos dos pré-requisitos e os
+ * "irmãos" (outros conceitos que dependem dos mesmos pré-requisitos), nessa prioridade.
+ * Se ficar com menos de 5, segue para a direita pelos dependentes.
  */
 export function neighborhood(id: ConceptId, min = 5, max = 8): ConceptId[] {
-  const distance = new Map<ConceptId, number>([[id, 0]]);
-  const order: ConceptId[] = [id];
-  let frontier: ConceptId[] = [id];
-  for (let d = 1; d <= 3 && frontier.length; d++) {
-    const next: ConceptId[] = [];
-    for (const node of frontier) {
-      for (const n of [...getConcept(node).prerequisites, ...dependentsOf(node)]) {
-        if (!distance.has(n)) {
-          distance.set(n, d);
-          next.push(n);
-        }
-      }
-    }
-    for (const n of next) {
-      if (order.length >= max) break;
-      if (d === 3 && order.length >= min) break;
-      order.push(n);
-    }
+  const set: ConceptId[] = [id];
+  const add = (n: ConceptId) => {
+    if (!set.includes(n) && set.length < max) set.push(n);
+  };
+  const prereqs = getConcept(id).prerequisites;
+  prereqs.forEach(add);
+  dependentsOf(id).forEach(add);
+  prereqs.flatMap((p) => getConcept(p).prerequisites).forEach(add);
+  prereqs.flatMap(dependentsOf).forEach(add);
+  let frontier = dependentsOf(id);
+  while (set.length < min && frontier.length) {
+    const next = frontier.flatMap(dependentsOf);
+    next.forEach(add);
     frontier = next;
   }
-  return order;
+  return set;
 }

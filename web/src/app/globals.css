@@ -90,6 +90,19 @@ code.rm-inline {
   cursor: pointer;
 }
 
+/* Nomes do mapa: 13px como no protótipo; comandos em mono 12px. */
+.rm-cnode text {
+  font-size: 13px;
+}
+
+.rm-cnode text.rm-cnode-mono {
+  font: 600 12px var(--font-mono);
+}
+
+.rm-cnode text.rm-cnode-sub {
+  font: 500 10px var(--font-mono);
+}
+
 .rm-cnode:focus-visible rect {
   outline: none;
   stroke: var(--accent);
