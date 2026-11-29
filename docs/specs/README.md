@@ -8,7 +8,7 @@ O fluxo de trabalho está em [`processo.md`](../processo.md).
 | 01 | [Grafo de progresso](./01-grafo-progresso.md) | P1 | Aprovada — implementada (`web/src/domain`) | `feature/esqueleto-dominio` | #2 |
 | 02 | [Modelo do aluno](./02-modelo-aluno.md) | P1 | Aprovada — implementada (`web/src/domain`) | `feature/esqueleto-dominio` | #2 |
 | 03 | [Terminal e simulador de Git](./03-simulador-git.md) | P1 | Aprovada — implementada (`web/src/simulator`) | `feature/esqueleto-dominio` | #2 |
-| 04 | [Atividades, feedback e recomendação](./04-atividades-feedback.md) | P1 | Aprovada — em implementação (`web/src/content`, `web/src/tutor`) | `feature/atividades` | — |
+| 04 | [Atividades, feedback e recomendação](./04-atividades-feedback.md) | P1 | Aprovada — implementada (`web/src/content`, `web/src/tutor`, `web/src/components`) | `feature/atividades`, `feature/interface-tutor` | — |
 
 ## Ordem de implementação
 

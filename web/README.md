@@ -21,7 +21,10 @@ npm run build
 | `src/domain/progress.ts` | Liberação de conceitos e estados do grafo | 01 |
 | `src/domain/studentModel.ts` | Pontuação 0–100 por conceito e explicação das mudanças | 02 |
 | `src/simulator/` | Repositório em memória e interpretador dos comandos | 03 |
-| `src/app/` | Interface (por enquanto só o esqueleto da tela) | 04 |
+| `src/content/` | Explicações dos conceitos e as 34 atividades (múltipla escolha e terminal) | 04 |
+| `src/tutor/` | Avaliação, dicas, seleção da próxima atividade e sugestão de revisão | 04 |
+| `src/components/` | Interface: grafo, painel do tutor, terminal e visualização do repositório | 01–04 |
+| `src/app/` | Página do Next.js que monta o `TutorApp` | — |
 
-A lógica de domínio e o simulador são funções puras, sem dependência de React ou do
+A lógica de domínio, o simulador, o tutor e o reducer da tela são funções puras, sem dependência de React ou do
 Next.js, e por isso são testados isoladamente.
