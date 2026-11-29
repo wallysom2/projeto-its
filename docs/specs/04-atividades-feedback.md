@@ -3,7 +3,7 @@
 ## Prioridade e status
 
 - **Prioridade:** P1 (MVP)
-- **Status:** rascunho para revisão do grupo
+- **Status:** aprovada (PR #1)
 - **Decisões relacionadas:** D-015, D-017, D-018
 
 ## Objetivo
@@ -45,7 +45,12 @@ como mediação) e a carga cognitiva (uma coisa por vez).
   alternativa errada está errada, com foco no equívoco frequente).
 - `terminal`: `initialState` (estado do simulador), `checks[]` (verificações sobre o estado
   final, cada uma com uma descrição — por exemplo "existe 1 commit", "README.md está no
-  commit").
+  commit"). Uma verificação também pode observar os comandos executados **sem erro** na
+  atividade (ex.: "você conferiu o estado com git status"), já que alguns comandos, como
+  `git status` e `git log`, não alteram o estado. Cada tarefa tem ainda uma `solution`
+  (sequência de comandos que a resolve), usada só nos testes.
+- Para que uma tarefa sem nenhuma ação não receba parcial, condições negativas ("só
+  index.html foi preparado") ficam na mesma verificação da condição positiva.
 
 ### Avaliação
 

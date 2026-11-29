@@ -5,10 +5,10 @@ O fluxo de trabalho está em [`processo.md`](../processo.md).
 
 | # | Spec | Prioridade | Status | Branch | PR |
 |---|---|---|---|---|---|
-| 01 | [Grafo de progresso](./01-grafo-progresso.md) | P1 | Rascunho — domínio implementado (`web/src/domain`) | `docs/mvp-specs` | — |
-| 02 | [Modelo do aluno](./02-modelo-aluno.md) | P1 | Rascunho — implementado (`web/src/domain`) | `docs/mvp-specs` | — |
-| 03 | [Terminal e simulador de Git](./03-simulador-git.md) | P1 | Rascunho — simulador implementado (`web/src/simulator`) | `docs/mvp-specs` | — |
-| 04 | [Atividades, feedback e recomendação](./04-atividades-feedback.md) | P1 | Rascunho | `docs/mvp-specs` | — |
+| 01 | [Grafo de progresso](./01-grafo-progresso.md) | P1 | Aprovada — implementada (`web/src/domain`) | `feature/esqueleto-dominio` | #2 |
+| 02 | [Modelo do aluno](./02-modelo-aluno.md) | P1 | Aprovada — implementada (`web/src/domain`) | `feature/esqueleto-dominio` | #2 |
+| 03 | [Terminal e simulador de Git](./03-simulador-git.md) | P1 | Aprovada — implementada (`web/src/simulator`) | `feature/esqueleto-dominio` | #2 |
+| 04 | [Atividades, feedback e recomendação](./04-atividades-feedback.md) | P1 | Aprovada — em implementação (`web/src/content`, `web/src/tutor`) | `feature/atividades` | — |
 
 ## Ordem de implementação
 
