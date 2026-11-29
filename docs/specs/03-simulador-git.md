@@ -1,0 +1,140 @@
+# Terminal e simulador de Git
+
+## Prioridade e status
+
+- **Prioridade:** P1 (MVP)
+- **Status:** rascunho para revisão do grupo
+- **Decisões relacionadas:** D-007, D-016, D-018
+
+## Objetivo
+
+Permitir que o estudante digite comandos Git num terminal didático e veja o efeito no
+repositório simulado: arquivos passando do diretório de trabalho para a staging area e
+desta para um commit. Apoia o construtivismo (prática ativa, erro como oportunidade) e a
+aprendizagem visual (D-007).
+
+## Contexto
+
+- Nada é executado no computador do estudante (briefing §7). O repositório existe só em
+  memória.
+- Cada atividade de terminal define um estado inicial (spec 04).
+- A semântica segue a referência oficial do Git, simplificada.
+
+## Jornada do usuário
+
+1. O estudante vê o terminal e, ao lado, três colunas: **Diretório de trabalho**,
+   **Staging area** e **Histórico de commits**.
+2. Digita um comando e pressiona Enter.
+3. O terminal mostra a saída, ou uma mensagem de erro didática.
+4. A visualização se atualiza com animação curta (um arquivo "viaja" de coluna; um novo
+   commit aparece no histórico).
+5. Seta para cima recupera comandos anteriores.
+
+## Regras
+
+### Estado
+
+- `initialized: boolean`
+- `workingDir: Record<path, content>` — arquivos do diretório de trabalho
+- `index: Record<path, content>` — o que está na staging area (o próximo commit inteiro,
+  como no Git)
+- `commits: Commit[]` com `{ id (7 caracteres, determinístico), message, snapshot }`
+- HEAD = último commit (sem branches no MVP)
+
+Estados derivados (como `git status` calcula):
+
+- **Não rastreado:** está no `workingDir` e não está no `index`.
+- **Modificado, fora da staging:** está nos dois, com conteúdo diferente.
+- **Preparado para commit:** o `index` difere do snapshot do último commit (arquivo novo
+  ou alterado).
+
+### Comandos Git suportados
+
+| Comando | Efeito | Erros didáticos |
+|---|---|---|
+| `git init` | `initialized = true` | Se já inicializado: "Reinitialized existing Git repository" (sem efeito, não é erro) |
+| `git status` | Lista preparados, modificados e não rastreados; "nothing to commit, working tree clean" se nada | Fora de repositório |
+| `git add <arquivo>` | Copia o arquivo do `workingDir` para o `index` | Arquivo inexistente; sem argumento |
+| `git add .` | Adiciona todos os arquivos novos ou modificados | — |
+| `git commit -m "mensagem"` | Cria commit com snapshot do `index` | Sem `-m` ou mensagem vazia; nada preparado |
+| `git log` / `git log --oneline` | Lista commits do mais recente ao mais antigo | Sem commits ainda |
+
+"Fora de repositório": todo comando `git` exceto `init`, executado com
+`initialized = false`, responde
+`fatal: not a git repository` seguido de uma explicação em português ("Você ainda não
+criou um repositório aqui. Use git init.").
+
+### Comandos auxiliares (não Git, só para montar cenários)
+
+| Comando | Efeito |
+|---|---|
+| `ls` | Lista arquivos do diretório de trabalho |
+| `touch <arquivo>` | Cria arquivo vazio |
+| `edit <arquivo>` | Simula uma edição (altera o conteúdo do arquivo) |
+| `help` | Lista os comandos suportados |
+| `clear` | Limpa a tela do terminal |
+
+### Mensagens
+
+- A saída imita o Git (em inglês, como o estudante verá na vida real). Toda mensagem de
+  erro tem, logo abaixo, uma linha em português explicando o que aconteceu.
+- Comando não suportado: "Comando não reconhecido neste simulador. Digite `help`."
+- Comandos Git reais fora do MVP (ex.: `git branch`, `git push`): "Esse comando existe,
+  mas será ensinado em outro conceito."
+
+### Contrato
+
+O simulador é uma função pura `run(state, input) → { state, output, error? }`, sem acesso a
+DOM, rede ou disco. Isso permite testá-lo isoladamente.
+
+## Dados e estados
+
+- O estado do repositório e o histórico de comandos da atividade atual. Finalidade:
+  validar a atividade e permitir ↑. Descartados ao trocar de atividade.
+
+## Tratamento de erros e limites
+
+- Aspas simples e duplas na mensagem de commit; mensagem sem aspas com uma palavra é
+  aceita (`git commit -m teste`).
+- Espaços extras são ignorados.
+- Nomes de arquivo com espaço não são suportados no MVP.
+- Entrada vazia: não faz nada.
+- Limite de 200 caracteres por comando.
+
+## Cenários de aceitação
+
+### Cenário: comando antes do init
+- Dado um repositório não inicializado
+- Quando o estudante digita `git status`
+- Então vê `fatal: not a git repository` e a explicação em português
+
+### Cenário: fluxo completo
+- Dado um repositório inicializado com `README.md` no diretório de trabalho
+- Quando digita `git add README.md` e depois `git commit -m "primeiro commit"`
+- Então o `index` contém `README.md`, existe 1 commit com a mensagem "primeiro commit"
+- E `git status` responde "nothing to commit, working tree clean"
+
+### Cenário: commit sem nada preparado
+- Dado um repositório inicializado sem nada na staging area
+- Quando digita `git commit -m "x"`
+- Então vê "nothing to commit" e a explicação de que é preciso usar `git add` antes
+
+### Cenário: arquivo modificado após o add
+- Dado que `README.md` foi adicionado e depois editado com `edit README.md`
+- Quando digita `git status`
+- Então `README.md` aparece como preparado e também como modificado fora da staging area
+
+### Cenário: arquivo inexistente
+- Quando digita `git add nada.txt`
+- Então vê `fatal: pathspec 'nada.txt' did not match any files` e a explicação
+
+## Fora de escopo
+
+- Branches, merge, remoto, `git diff`, `git reset`, `git restore`, `.gitignore`.
+- Execução de comandos reais.
+- Pastas e caminhos com subdiretórios.
+
+## Evidência de validação
+
+- Testes automatizados para cada comando e cada erro da tabela.
+- Teste manual da animação de `add` e `commit`.
