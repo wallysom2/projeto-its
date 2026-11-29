@@ -8,7 +8,7 @@ import { emptyRepo } from "@/simulator/repo";
 import { BLOCK_SIZE, currentActivity } from "@/tutor/session";
 import { type Action, type AppState, initialAppState, reducer } from "./appState";
 import { captionFor } from "./captions";
-import { depthOf, GRAPH_LAYOUT, layoutConcepts, neighborhood, wrapLabel } from "./graphLayout";
+import { depthOf, GRAPH_LAYOUT, layoutConcepts, neighborhood, NODE_H, nodeWidth } from "./graphLayout";
 
 const apply = (state: AppState, ...actions: Action[]) => actions.reduce(reducer, state);
 
@@ -216,10 +216,28 @@ describe("layout do mapa", () => {
     }
   });
 
-  it("quebra rótulos longos em duas linhas", () => {
-    expect(wrapLabel("Git")).toEqual(["Git"]);
-    const lines = wrapLabel("Diretório de trabalho");
-    expect(lines).toHaveLength(2);
-    for (const l of lines) expect(l.length).toBeLessThanOrEqual(15);
+  it("nomes cabem numa linha e os nós não se sobrepõem", () => {
+    const boxes = [...GRAPH_LAYOUT.nodes.values()];
+    for (const b of boxes) expect(b.width).toBeGreaterThanOrEqual(nodeWidth(b.label, b.mono));
+    for (const a of boxes)
+      for (const b of boxes) {
+        if (a === b) continue;
+        const overlapX = a.x < b.x + b.width && b.x < a.x + a.width;
+        const overlapY = a.y < b.y + NODE_H && b.y < a.y + NODE_H;
+        expect(overlapX && overlapY, `${a.id} × ${b.id}`).toBe(false);
+      }
+  });
+
+  it("omite a ligação redundante quando o caminho já aparece (Commit → git commit via Histórico)", () => {
+    const edges = layoutConcepts(["commit", "historico", "git-commit"]).edges.map((e) => `${e.from}>${e.to}`);
+    expect(edges).toEqual(["commit>historico", "historico>git-commit"]);
+    // sem Histórico no mapa, a ligação direta volta a aparecer
+    expect(layoutConcepts(["commit", "git-commit"]).edges).toHaveLength(1);
+  });
+
+  it("comandos usam fonte mono e há rótulos curtos", () => {
+    expect(GRAPH_LAYOUT.nodes.get("git-add")!.mono).toBe(true);
+    expect(GRAPH_LAYOUT.nodes.get("commit")!.mono).toBe(false);
+    expect(GRAPH_LAYOUT.nodes.get("historico")!.label).toBe("Histórico");
   });
 });

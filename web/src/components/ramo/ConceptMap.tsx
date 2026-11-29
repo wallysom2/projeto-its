@@ -11,7 +11,7 @@ import {
   STATE_LABEL,
   UNLOCK_THRESHOLD,
 } from "@/domain/progress";
-import { layoutConcepts, neighborhood, NODE_H, NODE_W } from "../graphLayout";
+import { layoutConcepts, neighborhood, NODE_H } from "../graphLayout";
 
 /** Estado do modelo → visual do Ramo (ConceptMap). */
 const NODE_CLASS: Record<ConceptState, string> = {
@@ -30,10 +30,14 @@ const MAP_LABEL: Record<ConceptState, string> = {
   "em-breve": "em breve",
 };
 
-function subText(state: ConceptState, score: number) {
-  if (state === "bloqueado" || state === "em-breve") return MAP_LABEL[state];
+/** Pontuação embaixo do nome; liberado com 0, bloqueado e em breve mostram só o nome (como no protótipo). */
+function subText(state: ConceptState, score: number): string | null {
+  if (state === "bloqueado" || state === "em-breve") return null;
+  if (state === "nao-pronto" && score === 0) return null;
   return `${score}/100`;
 }
+
+const isLocked = (state: ConceptState) => state === "bloqueado" || state === "em-breve";
 
 interface Props {
   focus: ConceptId | null;
@@ -54,14 +58,22 @@ export function ConceptMap({ focus, scores, unlocked, full, selected, onSelect }
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Mapa de conceitos">
           {edges.map((e) => {
             const done = scores[e.from] >= MASTERY_THRESHOLD && scores[e.to] >= MASTERY_THRESHOLD;
-            return <path key={`${e.from}-${e.to}`} d={e.d} className={`rm-cedge ${done ? "rm-cedge--done" : ""}`} />;
+            const locked = isLocked(conceptState(e.to, scores, unlocked));
+            return (
+              <path
+                key={`${e.from}-${e.to}`}
+                d={e.d}
+                className={`rm-cedge ${done ? "rm-cedge--done" : ""}`}
+                strokeDasharray={locked ? "4 3" : undefined}
+              />
+            );
           })}
           {ids.map((id) => {
             const node = nodes.get(id)!;
             const state = conceptState(id, scores, unlocked);
             const current = id === focus;
-            const cx = node.x + 12;
-            const firstLineY = node.lines.length === 1 ? node.y + 18 : node.y + 13;
+            const sub = subText(state, scores[id]);
+            const tx = node.x + 14;
             return (
               <g
                 key={id}
@@ -78,15 +90,16 @@ export function ConceptMap({ focus, scores, unlocked, full, selected, onSelect }
                   }
                 }}
               >
-                <rect x={node.x} y={node.y} width={NODE_W} height={NODE_H} rx={10} />
-                {node.lines.map((line, i) => (
-                  <text key={i} x={cx} y={firstLineY + i * 13}>
-                    {line}
-                  </text>
-                ))}
-                <text className="rm-cnode-sub" x={cx} y={node.y + NODE_H - 10}>
-                  {subText(state, scores[id])}
+                <title>{`${displayLabel(getConcept(id))} · ${MAP_LABEL[state]}`}</title>
+                <rect x={node.x} y={node.y} width={node.width} height={NODE_H} rx={10} />
+                <text className={node.mono ? "rm-cnode-mono" : undefined} x={tx} y={sub ? node.y + 16 : node.y + NODE_H / 2}>
+                  {node.label}
                 </text>
+                {sub && (
+                  <text className="rm-cnode-sub" x={tx} y={node.y + 31}>
+                    {sub}
+                  </text>
+                )}
               </g>
             );
           })}
@@ -97,10 +110,10 @@ export function ConceptMap({ focus, scores, unlocked, full, selected, onSelect }
           <span className="text-accent">●</span> consolidado (80+)
         </li>
         <li>
-          <span className="text-warning">●</span> em desenvolvimento (50–79)
+          <span className="text-warning">●</span> em desenvolvimento
         </li>
         <li>○ liberado</li>
-        <li>┄ bloqueado ou em breve</li>
+        <li>--- bloqueado</li>
       </ul>
       {selected && <ConceptDetail id={selected} scores={scores} unlocked={unlocked} />}
     </div>

@@ -30,7 +30,7 @@ export function Inicio({ state, dispatch }: { state: AppState; dispatch: (a: Act
         </h1>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start gap-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <section className="rm-panel flex min-w-0 flex-col gap-4 p-6">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="m-0 text-lg font-semibold">Seu mapa</h2>
