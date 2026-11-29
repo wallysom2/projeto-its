@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Tipografia do Ramo (docs/design-system/README.md): display, interface e código.
+const display = Bricolage_Grotesque({ variable: "--nf-display", subsets: ["latin", "latin-ext"], axes: ["opsz"] });
+const sans = Instrument_Sans({ variable: "--nf-sans", subsets: ["latin", "latin-ext"] });
+const mono = JetBrains_Mono({ variable: "--nf-mono", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
-  title: "ITS de Git",
+  title: "Ramo · Fundamentos de Git",
   description: "Tutor inteligente para aprender Git e versionamento de código",
 };
 
@@ -24,9 +19,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       // Extensões do navegador (ex.: gravadores de tela) adicionam atributos ao <html>
       // antes da hidratação; isso evita o aviso sem esconder erros do resto da página.
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${sans.variable} ${mono.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

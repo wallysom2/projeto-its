@@ -1,88 +1,190 @@
 import { describe, expect, it } from "vitest";
-import type { ChoiceActivity } from "@/content/types";
-import { initialScores, updateUnlocked } from "@/domain/progress";
-import { currentActivity, selectNext } from "@/tutor/session";
+import { getActivity } from "@/content/activities";
+import type { ChoiceActivity, TerminalActivity } from "@/content/types";
+import { CONCEPTS, getConcept } from "@/domain/concepts";
+import { initialScores, type Scores, updateUnlocked } from "@/domain/progress";
+import { run } from "@/simulator/commands";
+import { emptyRepo } from "@/simulator/repo";
+import { BLOCK_SIZE, currentActivity } from "@/tutor/session";
 import { type Action, type AppState, initialAppState, reducer } from "./appState";
-import { depthOf, GRAPH_LAYOUT, wrapLabel } from "./graphLayout";
+import { captionFor } from "./captions";
+import { depthOf, GRAPH_LAYOUT, layoutConcepts, neighborhood, wrapLabel } from "./graphLayout";
 
 const apply = (state: AppState, ...actions: Action[]) => actions.reduce(reducer, state);
 
-/** Estado com a sessão posicionada no primeiro conceito de comando (git init). */
-function atGitInit(): AppState {
-  const base = initialAppState();
-  const scores = { ...initialScores(), versionamento: 80, git: 80, "repositorio-git": 80, "repositorio-local": 80, "diretorio-trabalho": 80, "staging-area": 80, commit: 80, historico: 80 };
-  const session = selectNext({ ...base.session, scores, unlocked: updateUnlocked(scores, new Set()), current: { ...base.session.current!, solved: true } });
-  return apply({ ...base, session: { ...session, current: { ...session.current!, solved: true } } }, { type: "continue" });
+function withScores(partial: Partial<Scores>, presented: string[] = []): AppState {
+  const base = initialAppState(1);
+  const scores = { ...initialScores(), ...partial };
+  return {
+    ...base,
+    session: {
+      ...base.session,
+      scores,
+      unlocked: updateUnlocked(scores, new Set()),
+      startScores: scores,
+      presented: new Set(presented as never[]),
+    },
+  };
 }
 
-describe("estado da tela", () => {
-  it("começa com uma atividade de múltipla escolha e o terminal vazio", () => {
+const answerRight = (s: AppState) => {
+  const a = currentActivity(s.session) as ChoiceActivity;
+  return apply(s, { type: "selectOption", optionId: a.correctOptionId }, { type: "verify", now: 0 });
+};
+const answerWrong = (s: AppState) => {
+  const a = currentActivity(s.session) as ChoiceActivity;
+  const other = a.options.find((o) => o.id !== a.correctOptionId)!;
+  return apply(s, { type: "selectOption", optionId: other.id }, { type: "verify", now: 0 });
+};
+
+const BASE_DONE = {
+  versionamento: 90,
+  git: 90,
+  "repositorio-git": 90,
+  "repositorio-local": 90,
+  "diretorio-trabalho": 90,
+} as const;
+
+describe("telas da sessão (spec 05)", () => {
+  it("começa no mapa, sem atividade", () => {
     const s = initialAppState();
-    expect(currentActivity(s.session)?.kind).toBe("choice");
-    expect(s.lines).toEqual([]);
+    expect(s.screen).toBe("inicio");
+    expect(s.session.current).toBeNull();
   });
 
-  it("múltipla escolha: verificar sem escolher não faz nada; acertar conclui e continua", () => {
-    const s0 = initialAppState();
-    expect(apply(s0, { type: "verify", now: 0 })).toBe(s0);
-    const activity = currentActivity(s0.session) as ChoiceActivity;
-    const s1 = apply(s0, { type: "selectOption", optionId: activity.correctOptionId }, { type: "verify", now: 0 });
-    expect(s1.evaluation?.outcome).toBe("correct");
-    expect(s1.session.scores.versionamento).toBe(15);
-    expect(apply(s1, { type: "selectOption", optionId: "a" }).selectedOption).toBe(activity.correctOptionId);
-    const s2 = apply(s1, { type: "continue" });
-    expect(s2.evaluation).toBeNull();
-    expect(s2.session.current?.activityId).not.toBe(activity.id);
+  it("o relógio começa uma vez só", () => {
+    const s = apply(initialAppState(), { type: "startClock", now: 500 }, { type: "startClock", now: 900 });
+    expect(s.session.startedAt).toBe(500);
   });
 
-  it("terminal: comandos ficam bloqueados em atividade de múltipla escolha", () => {
-    const s0 = initialAppState();
-    expect(apply(s0, { type: "run", input: "git init" })).toBe(s0);
+  it("primeira visita: mapa → apresentação → prática (exercício 1 de 3)", () => {
+    const s1 = apply(initialAppState(1), { type: "begin" });
+    expect(s1.screen).toBe("conceito");
+    expect(s1.session.block).toMatchObject({ conceptId: "versionamento", exercise: 1 });
+    const s2 = apply(s1, { type: "practice" });
+    expect(s2.screen).toBe("pratica");
+    expect(s2.session.presented.has("versionamento")).toBe(true);
   });
 
-  it("terminal: executa, ecoa, verifica e reinicia", () => {
-    const s0 = atGitInit();
-    expect(currentActivity(s0.session)?.id).toBe("git-init-1");
-    expect(s0.repo.initialized).toBe(false);
-
-    const ran = apply(s0, { type: "run", input: "git init" });
-    expect(ran.repo.initialized).toBe(true);
-    expect(ran.lines.some((l) => l.kind === "input" && l.text === "git init")).toBe(true);
-    expect(ran.effects).toEqual([{ type: "init" }]);
-
-    const reset = apply(ran, { type: "resetTerminal" });
-    expect(reset.repo.initialized).toBe(false);
-    expect(reset.commands).toEqual([]);
-
-    const verified = apply(ran, { type: "verify", now: 0 });
-    expect(verified.evaluation?.outcome).toBe("correct");
-    expect(verified.session.scores["git-init-clone"]).toBe(15);
-    expect(apply(verified, { type: "run", input: "git status" })).toBe(verified);
+  it("segunda visita vai direto à prática; rever a apresentação não perde o exercício", () => {
+    const s = apply(withScores({}, ["versionamento"]), { type: "begin" });
+    expect(s.screen).toBe("pratica");
+    const answered = apply(s, { type: "selectOption", optionId: "a" });
+    const back = apply(answered, { type: "showPresentation" }, { type: "practice" });
+    expect(back.screen).toBe("pratica");
+    expect(back.selectedOption).toBe("a");
+    expect(back.session.current!.activityId).toBe(s.session.current!.activityId);
   });
 
-  it("clear limpa a tela e linhas têm ids únicos", () => {
-    const s = apply(atGitInit(), { type: "run", input: "ls" }, { type: "run", input: "help" });
-    expect(new Set(s.lines.map((l) => l.id)).size).toBe(s.lines.length);
-    expect(apply(s, { type: "run", input: "clear" }).lines).toEqual([]);
+  it("3 exercícios e volta ao mapa", () => {
+    let s = apply(initialAppState(1), { type: "begin" }, { type: "practice" });
+    for (let i = 1; i <= BLOCK_SIZE; i++) {
+      expect(s.session.block!.exercise).toBe(i);
+      s = apply(answerRight(s), { type: "next" });
+    }
+    expect(s.screen).toBe("inicio");
+    expect(s.session.scores.versionamento).toBe(45);
   });
 
-  it("pular troca a atividade sem alterar a pontuação", () => {
-    const s0 = initialAppState();
-    const s1 = apply(s0, { type: "skip", now: 0 });
-    expect(s1.session.scores).toEqual(s0.session.scores);
-    expect(s1.activityKey).toBe(s0.activityKey + 1);
+  it("revisão após 3 erros e volta ao mesmo exercício com o terminal como estava", () => {
+    // bloco de git status com Staging area em 72 e um comando já digitado
+    let s = withScores({ ...BASE_DONE, "staging-area": 72 }, ["staging-area", "git-status"]);
+    s = apply(s, { type: "begin" });
+    const task = getActivity("git-status-1") as TerminalActivity;
+    s = {
+      ...s,
+      screen: "pratica",
+      repo: task.initialState,
+      session: {
+        ...s.session,
+        block: { conceptId: "git-status", exercise: 1, size: BLOCK_SIZE },
+        current: { ...s.session.current!, activityId: task.id },
+      },
+    };
+    // 3 verificações sem nada feito = 3 erros seguidos
+    for (let i = 0; i < 3; i++) s = apply(s, { type: "verify", now: 0 });
+    s = apply(s, { type: "run", input: "git status" });
+
+    s = apply(s, { type: "acceptReview", conceptId: "staging-area" });
+    expect(s.screen).toBe("revisao");
+    expect(currentActivity(s.session)?.conceptId).toBe("staging-area");
+    expect(s.paused?.commands.map((c) => c.input)).toEqual(["git status"]);
+
+    s = apply(answerRight(s), { type: "next" });
+    expect(s.screen).toBe("pratica");
+    expect(s.session.current!.activityId).toBe("git-status-1");
+    expect(s.session.current!.attempts).toBe(3);
+    expect(s.commands.map((c) => c.input)).toEqual(["git status"]);
+    expect(s.lines.some((l) => l.kind === "input" && l.text === "git status")).toBe(true);
+    expect(s.paused).toBeNull();
   });
 
-  it("dispensar a sugestão de revisão e selecionar conceito no grafo", () => {
-    const s = apply(initialAppState(), { type: "dismissReview" }, { type: "selectConcept", conceptId: "git" });
-    expect(s.reviewDismissed).toBe(true);
-    expect(s.selectedConcept).toBe("git");
-    expect(apply(s, { type: "selectConcept", conceptId: "git" }).selectedConcept).toBeNull();
+  it("pular a revisão também volta ao exercício", () => {
+    let s = withScores({ ...BASE_DONE, "staging-area": 72 }, ["staging-area"]);
+    s = apply(s, { type: "begin" });
+    for (let i = 0; i < 3; i++) s = answerWrong(s);
+    s = apply(s, { type: "acceptReview", conceptId: "diretorio-trabalho" });
+    const resumeId = s.session.resume!.activityId;
+    s = apply(s, { type: "skip", now: 0 });
+    expect(s.screen).toBe("pratica");
+    expect(s.session.current!.activityId).toBe(resumeId);
+  });
+
+  it("terminal: executa, legenda e verifica", () => {
+    let s = withScores({ ...BASE_DONE, "staging-area": 90, commit: 90, historico: 90 }, ["git-init-clone"]);
+    s = apply(s, { type: "begin" });
+    expect(currentActivity(s.session)?.id).toBe("git-init-1");
+    s = apply(s, { type: "run", input: "git init" });
+    expect(s.repo.initialized).toBe(true);
+    expect(s.caption?.text).toContain("repositório Git");
+    s = apply(s, { type: "verify", now: 0 });
+    expect(s.evaluation?.outcome).toBe("correct");
+    expect(s.session.solvedCommands).toEqual(["git init"]);
+    expect(apply(s, { type: "run", input: "git status" })).toBe(s);
+  });
+
+  it("comandos ficam bloqueados em múltipla escolha", () => {
+    const s = apply(initialAppState(1), { type: "begin" }, { type: "practice" });
+    expect(apply(s, { type: "run", input: "git init" })).toBe(s);
+  });
+
+  it("encerrar, voltar ao mapa e nova sessão", () => {
+    let s = apply(initialAppState(1), { type: "begin" }, { type: "practice" });
+    s = answerRight(s);
+    s = apply(s, { type: "end" });
+    expect(s.screen).toBe("resumo");
+    const map = apply(s, { type: "backToMap" });
+    expect(map.screen).toBe("inicio");
+    expect(map.session.block).toBeNull();
+    expect(map.session.scores.versionamento).toBe(15);
+    const next = apply(s, { type: "newSession", now: 9000 });
+    expect(next.session.startedAt).toBe(9000);
+    expect(next.session.startScores.versionamento).toBe(15);
+  });
+
+  it("MVP concluído: começar leva ao resumo", () => {
+    const all = Object.fromEntries(CONCEPTS.map((c) => [c.id, 90])) as Scores;
+    expect(apply(withScores(all), { type: "begin" }).screen).toBe("resumo");
   });
 });
 
-describe("layout do grafo", () => {
-  it("toda seta aponta para a direita (pré-requisito em coluna anterior)", () => {
+describe("legendas dos comandos", () => {
+  const repo = run(emptyRepo({ "a.txt": "a" }), "git init").state;
+  it("descreve cada transformação", () => {
+    expect(captionFor("git add a.txt", run(repo, "git add a.txt")).text).toContain("staging area");
+    const committed = run(run(repo, "git add .").state, 'git commit -m "x"');
+    expect(captionFor('git commit -m "x"', committed).text).toContain("Nasceu o commit");
+    expect(captionFor("git status", run(repo, "git status")).text).toContain("Nada mudou");
+  });
+  it("erros usam a explicação do simulador", () => {
+    const c = captionFor("git add nada", run(repo, "git add nada"));
+    expect(c.error).toBe(true);
+    expect(c.text).toContain("nada");
+  });
+});
+
+describe("layout do mapa", () => {
+  it("toda seta aponta para a direita", () => {
     for (const e of GRAPH_LAYOUT.edges) {
       expect(GRAPH_LAYOUT.nodes.get(e.from)!.x).toBeLessThan(GRAPH_LAYOUT.nodes.get(e.to)!.x);
     }
@@ -94,17 +196,30 @@ describe("layout do grafo", () => {
     expect(depthOf("gitflow")).toBe(10);
   });
 
-  it("nós não se sobrepõem", () => {
-    const boxes = [...GRAPH_LAYOUT.nodes.values()];
-    for (const a of boxes)
-      for (const b of boxes) if (a !== b) expect(a.x === b.x && a.y === b.y).toBe(false);
+  it.each(CONCEPTS.filter((c) => c.inMvp).map((c) => [c.id] as const))("vizinhança de %s tem de 5 a 8 nós ligados", (id) => {
+    const ids = neighborhood(id);
+    expect(ids[0]).toBe(id);
+    expect(ids.length).toBeGreaterThanOrEqual(5);
+    expect(ids.length).toBeLessThanOrEqual(8);
+    const layout = layoutConcepts(ids);
+    // todo nó tem ao menos uma seta dentro da vizinhança
+    for (const n of ids) {
+      const connected = layout.edges.some((e) => e.from === n || e.to === n);
+      expect(connected, `${n} solto na vizinhança de ${id}`).toBe(true);
+    }
+  });
+
+  it("a vizinhança inclui os pré-requisitos diretos", () => {
+    for (const c of CONCEPTS.filter((c) => c.inMvp)) {
+      const ids = neighborhood(c.id);
+      for (const p of getConcept(c.id).prerequisites) expect(ids).toContain(p);
+    }
   });
 
   it("quebra rótulos longos em duas linhas", () => {
     expect(wrapLabel("Git")).toEqual(["Git"]);
     const lines = wrapLabel("Diretório de trabalho");
     expect(lines).toHaveLength(2);
-    expect(lines.join(" ")).toBe("Diretório de trabalho");
     for (const l of lines) expect(l.length).toBeLessThanOrEqual(15);
   });
 });

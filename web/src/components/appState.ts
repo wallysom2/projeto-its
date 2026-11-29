@@ -1,4 +1,4 @@
-// Estado da tela do tutor. Reducer puro: o horário vem nas ações.
+// Estado das telas da sessão (spec 05). Reducer puro: o horário vem nas ações.
 import type { CommandEntry } from "@/content/types";
 import type { ConceptId } from "@/domain/concepts";
 import type { EvidenceRecord } from "@/domain/studentModel";
@@ -7,60 +7,90 @@ import { emptyRepo, type RepoState } from "@/simulator/repo";
 import { type Evaluation, evaluateChoice, evaluateTerminal } from "@/tutor/evaluate";
 import {
   acceptReview,
+  advance,
   createSession,
   currentActivity,
+  isReviewing,
+  markPresented,
+  newSession,
   openHint,
-  selectNext,
+  recordSolvedCommands,
   type Session,
   skip,
+  startBlock,
   submit,
 } from "@/tutor/session";
-import type { TerminalLine } from "./Terminal";
+import { type Caption, captionFor } from "./captions";
+import type { TerminalLine } from "./ramo/Terminal";
 
-export interface AppState {
-  session: Session;
-  /** Muda a cada nova atividade (usado como key para reiniciar componentes). */
-  activityKey: number;
+export type Screen = "inicio" | "conceito" | "pratica" | "revisao" | "resumo";
+
+/** Estado da tela de uma tarefa de terminal (guardado ao pausar o exercício para revisar). */
+interface TerminalUi {
   repo: RepoState;
   lines: TerminalLine[];
-  nextLineId: number;
   commands: CommandEntry[];
+  caption: Caption | null;
+}
+
+export interface AppState extends TerminalUi {
+  screen: Screen;
+  session: Session;
+  /** Muda a cada nova atividade (key para reiniciar componentes). */
+  activityKey: number;
+  nextLineId: number;
   effects: Effect[];
   effectSeq: number;
   selectedOption: string | null;
   evaluation: Evaluation | null;
   lastRecord: EvidenceRecord | null;
   reviewDismissed: boolean;
+  /** Tela do exercício pausado durante a revisão. */
+  paused: TerminalUi | null;
+  // Tela inicial
   selectedConcept: ConceptId | null;
+  fullMap: boolean;
+  timeNoticeDismissed: boolean;
 }
 
 export type Action =
+  | { type: "startClock"; now: number }
+  | { type: "begin" }
+  | { type: "practice" }
+  | { type: "showPresentation" }
   | { type: "run"; input: string }
   | { type: "selectOption"; optionId: string }
   | { type: "verify"; now: number }
   | { type: "hint"; now: number }
-  | { type: "continue" }
+  | { type: "next" }
   | { type: "skip"; now: number }
   | { type: "resetTerminal" }
   | { type: "acceptReview"; conceptId: ConceptId }
   | { type: "dismissReview" }
+  | { type: "end" }
+  | { type: "backToMap" }
+  | { type: "newSession"; now: number }
+  | { type: "restart"; now: number }
   | { type: "selectConcept"; conceptId: ConceptId }
-  | { type: "restart" };
+  | { type: "toggleFullMap" }
+  | { type: "dismissTimeNotice" };
 
-const WELCOME = "Digite os comandos da tarefa. Use help para ver os comandos e ↑ para repetir um comando.";
+const WELCOME = "Digite os comandos da tarefa. help mostra os comandos; ↑ repete o anterior.";
 
 /** Prepara a tela para a atividade atual da sessão (terminal limpo, sem feedback). */
-function withActivity(state: Omit<AppState, "session">, session: Session): AppState {
+function withActivity(state: AppState, session: Session, screen: Screen): AppState {
   const activity = currentActivity(session);
   const isTerminal = activity?.kind === "terminal";
   return {
     ...state,
+    screen,
     session,
     activityKey: state.activityKey + 1,
     repo: isTerminal ? activity.initialState : emptyRepo(),
     lines: isTerminal ? [{ id: state.nextLineId, kind: "info", text: WELCOME }] : [],
     nextLineId: state.nextLineId + 1,
     commands: [],
+    caption: null,
     effects: [],
     effectSeq: state.effectSeq + 1,
     selectedOption: null,
@@ -70,29 +100,79 @@ function withActivity(state: Omit<AppState, "session">, session: Session): AppSt
   };
 }
 
-export function initialAppState(): AppState {
-  const base = {
+export function initialAppState(now = 0): AppState {
+  return {
+    screen: "inicio",
+    session: createSession(now),
     activityKey: 0,
     repo: emptyRepo(),
     lines: [],
-    nextLineId: 0,
     commands: [],
+    caption: null,
+    nextLineId: 0,
     effects: [],
     effectSeq: 0,
     selectedOption: null,
     evaluation: null,
     lastRecord: null,
     reviewDismissed: false,
+    paused: null,
     selectedConcept: null,
+    fullMap: false,
+    timeNoticeDismissed: false,
   };
-  return withActivity(base, createSession());
+}
+
+/** Depois de um acerto ou pulo: próximo exercício, volta do exercício pausado ou fim do bloco. */
+function afterActivity(state: AppState, session: Session, wasReviewing: boolean): AppState {
+  if (wasReviewing && state.paused) {
+    // volta ao exercício pausado, com o terminal como estava
+    return {
+      ...state,
+      screen: "pratica",
+      session,
+      ...state.paused,
+      paused: null,
+      activityKey: state.activityKey + 1,
+      effects: [],
+      effectSeq: state.effectSeq + 1,
+      selectedOption: null,
+      evaluation: null,
+      lastRecord: null,
+      reviewDismissed: false,
+    };
+  }
+  if (!session.current) return { ...withActivity(state, session, "inicio"), selectedConcept: null };
+  return withActivity(state, session, "pratica");
 }
 
 export function reducer(state: AppState, action: Action): AppState {
-  const activity = currentActivity(state.session);
-  const solved = state.session.current?.solved ?? false;
+  const { session } = state;
+  const activity = currentActivity(session);
+  const solved = session.current?.solved ?? false;
 
   switch (action.type) {
+    case "startClock":
+      if (session.startedAt !== 0) return state;
+      return { ...state, session: { ...session, startedAt: action.now } };
+
+    case "begin": {
+      if (state.screen !== "inicio") return state;
+      const started = startBlock(session);
+      if (!started.block) return { ...state, screen: "resumo" };
+      const screen = started.presented.has(started.block.conceptId) ? "pratica" : "conceito";
+      return withActivity(state, started, screen);
+    }
+
+    case "practice": {
+      if (state.screen !== "conceito" || !session.block) return state;
+      return { ...state, screen: "pratica", session: markPresented(session, session.block.conceptId) };
+    }
+
+    case "showPresentation":
+      if (state.screen !== "pratica" || !session.block || isReviewing(session)) return state;
+      return { ...state, screen: "conceito" };
+
     case "run": {
       if (activity?.kind !== "terminal" || solved) return state;
       const input = action.input;
@@ -107,6 +187,7 @@ export function reducer(state: AppState, action: Action): AppState {
         lines: cleared ? [] : [...state.lines, ...echoed],
         nextLineId: id,
         commands: input.trim() ? [...state.commands, { input, error: result.error }] : state.commands,
+        caption: input.trim() ? captionFor(input, result) : state.caption,
         effects: result.effects,
         effectSeq: state.effectSeq + 1,
       };
@@ -125,21 +206,26 @@ export function reducer(state: AppState, action: Action): AppState {
       } else {
         evaluation = evaluateTerminal(activity, { state: state.repo, commands: state.commands });
       }
-      const result = submit(state.session, evaluation.outcome, action.now);
-      return { ...state, session: result.session, evaluation, lastRecord: result.record };
+      const result = submit(session, evaluation.outcome, action.now);
+      let next = result.session;
+      if (activity.kind === "terminal" && evaluation.outcome === "correct") {
+        const gitCommands = state.commands.filter((c) => !c.error && /^\s*git\s/.test(c.input)).map((c) => c.input.trim());
+        next = recordSolvedCommands(next, gitCommands);
+      }
+      return { ...state, session: next, evaluation, lastRecord: result.record };
     }
 
     case "hint":
       if (!activity || solved) return state;
-      return { ...state, session: openHint(state.session, action.now) };
+      return { ...state, session: openHint(session, action.now) };
 
-    case "continue":
+    case "next":
       if (!solved) return state;
-      return withActivity(state, selectNext(state.session));
+      return afterActivity(state, advance(session), isReviewing(session));
 
     case "skip":
       if (!activity || solved) return state;
-      return withActivity(state, skip(state.session, action.now));
+      return afterActivity(state, skip(session, action.now), isReviewing(session));
 
     case "resetTerminal": {
       if (activity?.kind !== "terminal" || solved) return state;
@@ -149,21 +235,43 @@ export function reducer(state: AppState, action: Action): AppState {
         lines: [{ id: state.nextLineId, kind: "info", text: "Tarefa reiniciada. As tentativas e dicas já usadas continuam valendo." }],
         nextLineId: state.nextLineId + 1,
         commands: [],
+        caption: null,
         effects: [],
         effectSeq: state.effectSeq + 1,
       };
     }
 
-    case "acceptReview":
-      return withActivity(state, acceptReview(state.session, action.conceptId));
+    case "acceptReview": {
+      if (!activity || solved || isReviewing(session)) return state;
+      const paused: TerminalUi = { repo: state.repo, lines: state.lines, commands: state.commands, caption: state.caption };
+      return { ...withActivity(state, acceptReview(session, action.conceptId), "revisao"), paused };
+    }
 
     case "dismissReview":
       return { ...state, reviewDismissed: true };
 
+    case "end":
+      return { ...state, screen: "resumo" };
+
+    case "backToMap": {
+      // abandona o bloco em andamento (sem mudar pontuação) e volta ao mapa
+      const cleared = { ...session, block: null, current: null, resume: null };
+      return { ...withActivity(state, cleared, "inicio"), paused: null };
+    }
+
+    case "newSession":
+      return { ...withActivity(state, newSession(session, action.now), "inicio"), paused: null, timeNoticeDismissed: false };
+
+    case "restart":
+      return initialAppState(action.now);
+
     case "selectConcept":
       return { ...state, selectedConcept: state.selectedConcept === action.conceptId ? null : action.conceptId };
 
-    case "restart":
-      return initialAppState();
+    case "toggleFullMap":
+      return { ...state, fullMap: !state.fullMap };
+
+    case "dismissTimeNotice":
+      return { ...state, timeNoticeDismissed: true };
   }
 }

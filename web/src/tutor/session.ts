@@ -1,5 +1,5 @@
-// Sessão do tutor: seleção da próxima atividade, dicas, avaliação e recomendação de
-// revisão (spec 04). Funções puras: cada ação devolve uma nova sessão.
+// Sessão do tutor: blocos de exercícios, dicas, avaliação, revisão de pré-requisito e
+// resumo (specs 04 e 05). Funções puras: cada ação devolve uma nova sessão.
 import { activitiesFor, getActivity } from "@/content/activities";
 import type { Activity } from "@/content/types";
 import { CONCEPTS, type ConceptId, displayLabel, effectivePrerequisites, getConcept } from "@/domain/concepts";
@@ -14,7 +14,9 @@ import {
 import type { Outcome } from "./evaluate";
 
 export const MAX_HINTS = 3;
-const ERRORS_BEFORE_REVIEW = 2;
+export const BLOCK_SIZE = 3;
+export const ERRORS_BEFORE_REVIEW = 3;
+export const SESSION_MINUTES = 25;
 
 export interface ActivityProgress {
   activityId: string;
@@ -28,25 +30,71 @@ export interface ActivityProgress {
   reason: string;
 }
 
+export interface Block {
+  conceptId: ConceptId;
+  /** Número do exercício atual, de 1 a `size`. */
+  exercise: number;
+  size: number;
+}
+
 export interface Session {
   scores: Scores;
   unlocked: Set<ConceptId>;
   history: EvidenceRecord[];
   skipped: { activityId: string; at: number }[];
   completions: Record<string, number>;
+  /** Atividade em andamento (exercício do bloco ou atividade de revisão). */
   current: ActivityProgress | null;
-  /** Conceito de revisão aceito pelo estudante; vale para a próxima atividade. */
-  reviewTarget: ConceptId | null;
+  block: Block | null;
+  /** Conceitos cuja apresentação já foi vista. */
+  presented: Set<ConceptId>;
+  /** Exercício pausado enquanto o estudante revisa um pré-requisito (D-021). */
+  resume: ActivityProgress | null;
+
+  // Dados da sessão atual, para o resumo (spec 05).
+  startedAt: number;
+  startScores: Scores;
+  startUnlocked: Set<ConceptId>;
+  /** Posição no `history` em que a sessão atual começou. */
+  historyStart: number;
+  reviews: number;
+  solvedCommands: string[];
 }
 
 const label = (id: ConceptId) => displayLabel(getConcept(id));
+
+// ---------------------------------------------------------------------------
+// Criação e escolha do próximo passo
+// ---------------------------------------------------------------------------
+
+export function createSession(now = 0): Session {
+  const scores = initialScores();
+  const unlocked = updateUnlocked(scores, new Set());
+  return {
+    scores,
+    unlocked,
+    history: [],
+    skipped: [],
+    completions: {},
+    current: null,
+    block: null,
+    presented: new Set(),
+    resume: null,
+    startedAt: now,
+    startScores: scores,
+    startUnlocked: unlocked,
+    historyStart: 0,
+    reviews: 0,
+    solvedCommands: [],
+  };
+}
 
 const isCandidate = (session: Session, id: ConceptId) => {
   const state = conceptState(id, session.scores, session.unlocked);
   return state !== "em-breve" && state !== "bloqueado" && session.scores[id] < MASTERY_THRESHOLD;
 };
 
-/** Conceitos que podem receber atividade, na ordem de recomendação (nível, depois tabela). */
+/** Conceitos que podem receber um bloco, na ordem de recomendação (nível, depois tabela). */
 export function candidateConcepts(session: Session): ConceptId[] {
   return CONCEPTS.map((c, index) => ({ c, index }))
     .filter(({ c }) => isCandidate(session, c.id))
@@ -55,12 +103,11 @@ export function candidateConcepts(session: Session): ConceptId[] {
 }
 
 /** Dentro do conceito: a atividade menos vezes concluída; em empate, a ordem definida. */
-function pickActivity(session: Session, conceptId: ConceptId): Activity {
+function pickActivity(session: Session, conceptId: ConceptId, avoid?: string): Activity {
   const activities = activitiesFor(conceptId);
   if (activities.length === 0) throw new Error(`Conceito sem atividades: ${conceptId}`);
-  return activities.reduce((best, a) =>
-    (session.completions[a.id] ?? 0) < (session.completions[best.id] ?? 0) ? a : best,
-  );
+  const pool = activities.length > 1 && avoid ? activities.filter((a) => a.id !== avoid) : activities;
+  return pool.reduce((best, a) => ((session.completions[a.id] ?? 0) < (session.completions[best.id] ?? 0) ? a : best));
 }
 
 function normalReason(session: Session, conceptId: ConceptId): string {
@@ -68,6 +115,17 @@ function normalReason(session: Session, conceptId: ConceptId): string {
   const base = `Você está em ${label(conceptId)} (${session.scores[conceptId]}/100).`;
   if (prereqs.length === 0) return `${base} Este é o primeiro conceito do caminho.`;
   return `${base} Os pré-requisitos (${prereqs.map((p) => label(p.id)).join(", ")}) estão dominados e este é o próximo conceito do caminho.`;
+}
+
+export interface NextStep {
+  conceptId: ConceptId;
+  reason: string;
+}
+
+/** O conceito do próximo bloco, ou null quando o MVP foi concluído. */
+export function nextStep(session: Session): NextStep | null {
+  const [conceptId] = candidateConcepts(session);
+  return conceptId ? { conceptId, reason: normalReason(session, conceptId) } : null;
 }
 
 function startActivity(activity: Activity, reason: string): ActivityProgress {
@@ -82,35 +140,32 @@ function startActivity(activity: Activity, reason: string): ActivityProgress {
   };
 }
 
-/** Escolhe a próxima atividade. `current` fica null quando o MVP foi concluído. */
-export function selectNext(session: Session): Session {
-  const review = session.reviewTarget;
-  if (review) {
-    const reason = `Revisão de ${label(review)} (${session.scores[review]}/100), que é base para o conceito em que você teve dificuldade.`;
-    return { ...session, reviewTarget: null, current: startActivity(pickActivity(session, review), reason) };
-  }
-  const [conceptId] = candidateConcepts(session);
-  if (!conceptId) return { ...session, current: null };
-  return { ...session, current: startActivity(pickActivity(session, conceptId), normalReason(session, conceptId)) };
+/** Começa um bloco de exercícios no conceito do próximo passo. */
+export function startBlock(session: Session): Session {
+  const step = nextStep(session);
+  if (!step) return { ...session, block: null, current: null };
+  return {
+    ...session,
+    block: { conceptId: step.conceptId, exercise: 1, size: BLOCK_SIZE },
+    current: startActivity(pickActivity(session, step.conceptId), step.reason),
+    resume: null,
+  };
 }
 
-export function createSession(): Session {
-  const scores = initialScores();
-  const empty: Session = {
-    scores,
-    unlocked: updateUnlocked(scores, new Set()),
-    history: [],
-    skipped: [],
-    completions: {},
-    current: null,
-    reviewTarget: null,
-  };
-  return selectNext(empty);
+export function markPresented(session: Session, conceptId: ConceptId): Session {
+  if (session.presented.has(conceptId)) return session;
+  return { ...session, presented: new Set(session.presented).add(conceptId) };
 }
 
 export function currentActivity(session: Session): Activity | null {
   return session.current ? getActivity(session.current.activityId) : null;
 }
+
+export const isReviewing = (session: Session) => session.resume !== null;
+
+// ---------------------------------------------------------------------------
+// Avaliação e dicas
+// ---------------------------------------------------------------------------
 
 function requireCurrent(session: Session): { progress: ActivityProgress; activity: Activity } {
   if (!session.current) throw new Error("Não há atividade em andamento");
@@ -146,6 +201,13 @@ export function eventFor(progress: ActivityProgress, outcome: Outcome): Evidence
   return errorEvent(progress.attempts, progress.hintsUsed);
 }
 
+/** Quanto um acerto vale agora, dadas as dicas já abertas. */
+export function correctValueNow(progress: ActivityProgress): number {
+  return { correct_no_hint: 15, correct_one_hint: 10, correct_many_hints: 5 }[
+    correctEvent(progress.hintsUsed) as "correct_no_hint" | "correct_one_hint" | "correct_many_hints"
+  ];
+}
+
 export interface SubmitResult {
   session: Session;
   event: EvidenceEvent;
@@ -175,31 +237,135 @@ export function submit(session: Session, outcome: Outcome, now: number = Date.no
   return { session: { ...applied.session, current, completions }, event, record: applied.record };
 }
 
-/** Pula a atividade atual sem alterar a pontuação e escolhe outra. */
-export function skip(session: Session, now: number = Date.now()): Session {
-  const { progress } = requireCurrent(session);
-  return selectNext({ ...session, skipped: [...session.skipped, { activityId: progress.activityId, at: now }] });
+/** Registra os comandos de uma tarefa de terminal concluída, para o resumo. */
+export function recordSolvedCommands(session: Session, commands: readonly string[]): Session {
+  return { ...session, solvedCommands: [...session.solvedCommands, ...commands] };
+}
+
+// ---------------------------------------------------------------------------
+// Avanço no bloco (D-020)
+// ---------------------------------------------------------------------------
+
+/** O bloco termina neste exercício (último do bloco ou conceito chegou a 80)? */
+export function isLastOfBlock(session: Session): boolean {
+  const { block } = session;
+  if (!block) return true;
+  return block.exercise >= block.size || session.scores[block.conceptId] >= MASTERY_THRESHOLD;
 }
 
 /**
- * Pré-requisito sugerido para revisão: após 2 erros seguidos, o pré-requisito direto de
- * menor pontuação, se estiver abaixo de 80.
+ * Depois de um acerto ou pulo: volta ao exercício pausado (se era revisão), segue para o
+ * próximo exercício do bloco ou encerra o bloco (`current` e `block` ficam null).
+ */
+export function advance(session: Session): Session {
+  if (session.resume) return resumeExercise(session);
+  const { block } = session;
+  if (!block || isLastOfBlock(session)) return { ...session, block: null, current: null };
+  const previous = session.current?.activityId;
+  return {
+    ...session,
+    block: { ...block, exercise: block.exercise + 1 },
+    current: startActivity(pickActivity(session, block.conceptId, previous), normalReason(session, block.conceptId)),
+  };
+}
+
+/** Pula a atividade atual sem alterar a pontuação. Conta como exercício do bloco. */
+export function skip(session: Session, now: number = Date.now()): Session {
+  const { progress } = requireCurrent(session);
+  return advance({ ...session, skipped: [...session.skipped, { activityId: progress.activityId, at: now }] });
+}
+
+// ---------------------------------------------------------------------------
+// Revisão de pré-requisito (D-021)
+// ---------------------------------------------------------------------------
+
+/**
+ * Pré-requisito sugerido para revisão: após 3 erros seguidos, o pré-requisito direto de
+ * menor pontuação (D-021). Não exige que ele esteja abaixo de 80: como os blocos seguem a
+ * ordem do caminho, os pré-requisitos já estão em 80 ou mais quando o estudante chega a um
+ * conceito, e a revisão nunca apareceria.
  */
 export function reviewSuggestion(session: Session): ConceptId | null {
   const progress = session.current;
-  if (!progress || progress.solved || progress.consecutiveErrors < ERRORS_BEFORE_REVIEW) return null;
-  const weak = effectivePrerequisites(getActivity(progress.activityId).conceptId)
-    .filter((p) => session.scores[p.id] < MASTERY_THRESHOLD)
-    .sort((a, b) => session.scores[a.id] - session.scores[b.id]);
-  return weak[0]?.id ?? null;
+  if (!progress || progress.solved || session.resume || progress.consecutiveErrors < ERRORS_BEFORE_REVIEW) return null;
+  const weakest = effectivePrerequisites(getActivity(progress.activityId).conceptId).sort(
+    (a, b) => session.scores[a.id] - session.scores[b.id],
+  );
+  return weakest[0]?.id ?? null;
 }
 
 export function reviewReason(session: Session, prerequisite: ConceptId): string {
-  const conceptId = getActivity(requireCurrent(session).progress.activityId).conceptId;
+  const progress = session.resume ?? requireCurrent(session).progress;
+  const conceptId = getActivity(progress.activityId).conceptId;
   return `Sugerimos revisar ${label(prerequisite)} (${session.scores[prerequisite]}/100), que é base de ${label(conceptId)}.`;
 }
 
-/** O estudante aceitou a revisão: a próxima atividade será do pré-requisito. */
+/** O estudante aceitou a revisão: pausa o exercício e abre uma atividade do pré-requisito. */
 export function acceptReview(session: Session, prerequisite: ConceptId): Session {
-  return selectNext({ ...session, reviewTarget: prerequisite });
+  const { progress } = requireCurrent(session);
+  const reason = `Revisão de ${label(prerequisite)} (${session.scores[prerequisite]}/100), que é base de ${label(getActivity(progress.activityId).conceptId)}.`;
+  return {
+    ...session,
+    resume: { ...progress, consecutiveErrors: 0 },
+    current: startActivity(pickActivity(session, prerequisite), reason),
+    reviews: session.reviews + 1,
+  };
+}
+
+/** Volta ao exercício pausado, com as tentativas e dicas que ele já tinha. */
+export function resumeExercise(session: Session): Session {
+  if (!session.resume) return session;
+  return { ...session, current: session.resume, resume: null };
+}
+
+/** Conceito do exercício pausado durante a revisão. */
+export function pausedConcept(session: Session): ConceptId | null {
+  return session.resume ? getActivity(session.resume.activityId).conceptId : null;
+}
+
+// ---------------------------------------------------------------------------
+// Sessões e resumo (spec 05)
+// ---------------------------------------------------------------------------
+
+/** Começa uma nova sessão na mesma aba: mantém as pontuações, zera relógio e contagens. */
+export function newSession(session: Session, now: number): Session {
+  return {
+    ...session,
+    current: null,
+    block: null,
+    resume: null,
+    startedAt: now,
+    startScores: session.scores,
+    startUnlocked: session.unlocked,
+    historyStart: session.history.length,
+    reviews: 0,
+    solvedCommands: [],
+  };
+}
+
+export interface SessionSummary {
+  changes: { conceptId: ConceptId; before: number; after: number }[];
+  unlockedNow: ConceptId[];
+  exercises: number;
+  hints: number;
+  reviews: number;
+  commands: string[];
+  next: NextStep | null;
+}
+
+export function sessionSummary(session: Session): SessionSummary {
+  const records = session.history.slice(session.historyStart);
+  return {
+    changes: CONCEPTS.filter((c) => session.scores[c.id] !== session.startScores[c.id]).map((c) => ({
+      conceptId: c.id,
+      before: session.startScores[c.id],
+      after: session.scores[c.id],
+    })),
+    unlockedNow: CONCEPTS.filter((c) => session.unlocked.has(c.id) && !session.startUnlocked.has(c.id)).map((c) => c.id),
+    exercises: records.filter((r) => r.event.startsWith("correct")).length,
+    hints: records.filter((r) => r.event === "help_request").length,
+    reviews: session.reviews,
+    commands: session.solvedCommands,
+    next: nextStep(session),
+  };
 }

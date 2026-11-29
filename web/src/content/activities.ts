@@ -1,8 +1,8 @@
 // Atividades do MVP (spec 04). Múltipla escolha nos conceitos introdutórios e tarefas de
 // terminal nos conceitos de comando (D-018).
 import type { ConceptId } from "@/domain/concepts";
-import { run } from "@/simulator/commands";
-import { computeStatus, emptyRepo, headSnapshot, type RepoState, type Snapshot } from "@/simulator/repo";
+import { replay } from "@/simulator/commands";
+import { computeStatus, headSnapshot, type RepoState } from "@/simulator/repo";
 import type { Activity, ChoiceActivity, CheckContext, Hints, TerminalActivity } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -33,15 +33,7 @@ function choice(
 }
 
 /** Monta um estado inicial executando comandos no próprio simulador. */
-function build(files: Snapshot, ...commands: string[]): RepoState {
-  let state = emptyRepo(files);
-  for (const command of commands) {
-    const result = run(state, command);
-    if (result.error) throw new Error(`Estado inicial inválido: "${command}" falhou`);
-    state = result.state;
-  }
-  return state;
-}
+const build = replay;
 
 const normalize = (input: string) => input.trim().replace(/\s+/g, " ");
 
