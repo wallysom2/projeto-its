@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramo · Prática no terminal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&amp;family=Instrument+Sans:wght@400..600&amp;family=JetBrains+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0;background:#f4f6f8}
+a{color:#0d7a6f}a:hover{color:#0a5f57}
+</style>
+</head>
+<body>
+<div style="min-height: 800px; background: #f4f6f8; color: #131a22; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.55;">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 40px; background: #ffffff; border-bottom: 1px solid #d9dfe6;">
+    <div style="display: flex; align-items: baseline; gap: 12px;">
+      <a href="index.html" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -0.03em; color: #131a22; text-decoration: none;">Ramo</a>
+      <span style="font-size: 13px; color: #556171;">Branch · prática</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #556171;">sessão · 9 de 25 min</span>
+      <div style="width: 120px; height: 6px; border-radius: 999px; background: #eaeef2;"><div style="width: 36%; height: 6px; border-radius: 999px; background: #0d7a6f;"></div></div>
+      <a href="resumo.html" style="font-size: 14px; color: #556171; text-decoration: none;">Encerrar</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box;">
+    <section style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 32px; background: #ffffff; border: 1px solid #d9dfe6; border-radius: 16px; padding: 18px 24px;">
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 420px;">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #556171;">Exercício 2 de 3</span>
+        <p style="margin: 0; font-size: 18px; line-height: 27px; font-weight: 500;">Um bug urgente apareceu. Crie a branch <code style="font-family: 'JetBrains Mono', monospace; font-size: 16px; color: #c42a3c;">hotfix/senha</code> a partir da <code style="font-family: 'JetBrains Mono', monospace; font-size: 16px; color: #0d7a6f;">main</code> e mude para ela.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; width: 220px;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px;"><span style="font-weight: 600;">Branch</span><span style="font-family: 'JetBrains Mono', monospace; font-weight: 600;">67</span></div>
+        <div style="position: relative; height: 8px; border-radius: 999px; background: #eaeef2;">
+          <div style="width: 67%; height: 8px; border-radius: 999px; background: #9a5a00;"></div>
+          <div style="position: absolute; left: 80%; top: -3px; width: 2px; height: 14px; background: #a9b3bf;"></div>
+        </div>
+        <span style="font-size: 12px; color: #556171;">faltam 13 para avançar</span>
+      </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start;">
+      <div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+        <section style="background: #121820; color: #dfe6ee; border: 1px solid #262f3a; border-radius: 16px; overflow: hidden; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 22px;">
+          <div style="display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid #262f3a; font-size: 11px; color: #8d98a6;">
+            <span style="width: 9px; height: 9px; border-radius: 50%; background: #262f3a;"></span>
+            <span style="width: 9px; height: 9px; border-radius: 50%; background: #262f3a;"></span>
+            <span style="width: 9px; height: 9px; border-radius: 50%; background: #262f3a;"></span>
+            <span style="margin-left: 8px;">~/loja-online (feature/login)</span>
+          </div>
+          <div style="padding: 14px 16px; min-height: 196px; display: flex; flex-direction: column;">
+            <div><span style="color: #34d1bd;">$ </span>git status</div>
+            <div>On branch feature/login</div>
+            <div>nothing to commit, working tree clean</div>
+            <div><span style="color: #34d1bd;">$ </span>git switch -c hotfix/senha</div>
+            <div>Switched to a new branch 'hotfix/senha'</div>
+            <div style="color: #f5c26b;">dica › A branch nasceu em feature/login, porque o HEAD estava lá.</div>
+            <div><span style="color: #34d1bd;">$ </span>git switch feature/login</div>
+            <div>Switched to branch 'feature/login'</div>
+          </div>
+          <label for="cmd" style="display: flex; align-items: center; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid #262f3a;">
+            <span style="color: #34d1bd; font-weight: 600;">$</span>
+            <input id="cmd" type="text" placeholder="digite um comando e pressione Enter" style="flex: 1; min-width: 0; background: transparent; border: 0; color: #dfe6ee; font: 500 13px 'JetBrains Mono', monospace; outline: none;">
+          </label>
+        </section>
+
+        <section style="display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 16px 18px; border-radius: 10px; border: 1px solid #9a5a00; background: #fbf0dc;">
+          <span style="grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; background: #9a5a00; color: #ffffff; display: grid; place-items: center; font: 700 13px 'JetBrains Mono', monospace;">~</span>
+          <strong style="font-size: 15px; line-height: 22px;">Quase. <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9a5a00;">+5 · Branch</span></strong>
+          <p style="margin: 0; font-size: 14px; line-height: 22px;">A branch foi criada, mas saiu de <code style="font-family: 'JetBrains Mono', monospace; font-size: 13px;">feature/login</code>. Onde o HEAD precisa estar antes de criar <code style="font-family: 'JetBrains Mono', monospace; font-size: 13px;">hotfix/senha</code>?</p>
+        </section>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+        <section style="background: #ffffff; border: 1px solid #d9dfe6; border-radius: 16px; overflow: hidden;">
+          <div style="overflow-x: auto; padding: 8px 0 0;">
+            <svg width="520" height="190" viewBox="0 0 520 190" role="img" aria-label="Grafo: main com três commits; feature/login sai do segundo commit com dois commits; hotfix/senha aponta para a ponta de feature/login; HEAD em feature/login">
+              <line x1="0" y1="80" x2="520" y2="80" stroke="#d9dfe6" stroke-dasharray="2 6"/>
+              <line x1="0" y1="140" x2="520" y2="140" stroke="#d9dfe6" stroke-dasharray="2 6"/>
+              <path d="M40 80H232" stroke="#0d7a6f" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <path d="M104 80C150 80 122 140 168 140H296" stroke="#c2410c" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <circle cx="40" cy="80" r="8" fill="#0d7a6f" stroke="#ffffff" stroke-width="3"/>
+              <circle cx="104" cy="80" r="8" fill="#0d7a6f" stroke="#ffffff" stroke-width="3"/>
+              <circle cx="232" cy="80" r="8" fill="#0d7a6f" stroke="#ffffff" stroke-width="3"/>
+              <circle cx="168" cy="140" r="8" fill="#c2410c" stroke="#ffffff" stroke-width="3"/>
+              <circle cx="296" cy="140" r="8" fill="#c2410c" stroke="#ffffff" stroke-width="3"/>
+              <circle cx="296" cy="140" r="14" fill="none" stroke="#131a22" stroke-width="1.5" stroke-dasharray="3 3"/>
+              <rect x="208" y="44" width="48" height="20" rx="10" fill="#ffffff" stroke="#0d7a6f" stroke-width="1.5"/>
+              <text x="217" y="58" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#0d7a6f">main</text>
+              <rect x="226" y="104" width="140" height="20" rx="10" fill="#c2410c"/>
+              <text x="235" y="118" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#ffffff">feature/login</text>
+              <text x="328" y="118" font-family="JetBrains Mono" font-size="9" font-weight="700" fill="#ffffff">◂ HEAD</text>
+              <rect x="248" y="78" width="96" height="20" rx="10" fill="#ffffff" stroke="#c42a3c" stroke-width="1.5" stroke-dasharray="4 2"/>
+              <text x="257" y="92" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#c42a3c">hotfix/senha</text>
+            </svg>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-top: 1px solid #d9dfe6;">
+            <code style="font: 500 13px 'JetBrains Mono', monospace; color: #0d7a6f; white-space: nowrap;">git switch -c</code>
+            <p style="margin: 0; font-size: 14px; line-height: 22px;">hotfix/senha nasceu na ponta de feature/login. Ela carregaria a tela de login, que ainda não está pronta.</p>
+          </div>
+        </section>
+
+        <section style="background: #ffffff; border: 1px solid #d9dfe6; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px;">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600;">Dicas</h2>
+            <span style="font-size: 12px; color: #556171;">acerto agora vale +10</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start;">
+            <span style="width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #0d7a6f; color: #ffffff; font: 600 12px 'JetBrains Mono', monospace;">1</span>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 3px;"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #0d7a6f;">Dica curta</span><span style="font-size: 14px; line-height: 22px;">Uma branch nova nasce onde o HEAD está agora.</span></div>
+            <span style="width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #a9b3bf; color: #556171; font: 600 12px 'JetBrains Mono', monospace; box-sizing: border-box;">2</span>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 3px;"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #556171;">Dica com um passo</span><span style="font-size: 14px; line-height: 22px; color: #556171;">Disponível se precisar.</span></div>
+            <span style="width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #a9b3bf; color: #556171; font: 600 12px 'JetBrains Mono', monospace; box-sizing: border-box;">3</span>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 3px;"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #556171;">Exemplo resolvido</span><span style="font-size: 14px; line-height: 22px; color: #556171;">Disponível se precisar.</span></div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;">
+            <button type="button" style="height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid #a9b3bf; background: #ffffff; color: #131a22; font: 500 14px 'Instrument Sans', sans-serif; cursor: pointer;">Preciso de mais ajuda</button>
+            <a href="revisao.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 6px; color: #556171; font-size: 14px; text-decoration: none;">Simular 3 erros seguidos</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>
