@@ -1,0 +1,39 @@
+<!-- @dsCard group="Visualização" height=330 subtitle="Várias pastas, um único repositório" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><title>Worktree</title></head>
+<body>
+<div class="rm-stage">
+  <div class="rm-row"><button class="rm-cmdchip" id="add">git worktree add ../hotfix hotfix/senha</button></div>
+  <div class="rm-panel" style="overflow-x:auto"><svg id="w" width="640" height="200" viewBox="0 0 640 200" role="img" aria-label="Worktrees ligadas ao mesmo repositório"></svg></div>
+  <p class="rm-muted" style="margin:0;font-size:14px" id="cap">Uma pasta, uma branch. O histórico vive em um só lugar: a pasta .git.</p>
+</div>
+<script>
+  var N = 'http://www.w3.org/2000/svg', s = document.getElementById('w');
+  function mk(t, a, p) { var e = document.createElementNS(N, t); for (var k in a) e.setAttribute(k, a[k]); (p || s).appendChild(e); return e; }
+  // repositório central
+  var repo = mk('g', { transform: 'translate(40 60)' });
+  mk('rect', { width: 150, height: 80, rx: 10, style: 'fill:var(--area-repo-tint);stroke:var(--accent);stroke-width:1.5' }, repo);
+  mk('text', { x: 16, y: 28, style: 'font:600 13px var(--font-mono);fill:var(--accent)' }, repo).textContent = '.git';
+  mk('text', { x: 16, y: 50, style: 'font:500 12px var(--font-sans);fill:var(--ink-muted)' }, repo).textContent = 'histórico único';
+  [0, 1, 2].forEach(function (i) { mk('circle', { cx: 24 + i * 22, cy: 66, r: 5, style: 'fill:var(--accent)' }, repo); });
+  function tree(y, folder, branch, color, anim) {
+    var p = mk('path', { d: 'M190 100C260 100 280 ' + (y + 30) + ' 350 ' + (y + 30), style: 'fill:none;stroke:' + color + ';stroke-width:2;stroke-dasharray:4 4' });
+    var g = mk('g', { transform: 'translate(350 ' + y + ')' });
+    mk('rect', { width: 240, height: 60, rx: 10, style: 'fill:var(--surface);stroke:var(--line-strong);stroke-width:1.5' }, g);
+    mk('text', { x: 16, y: 24, style: 'font:600 13px var(--font-mono);fill:var(--ink)' }, g).textContent = folder;
+    var pill = mk('g', { transform: 'translate(16 36)' }, g);
+    var w = branch.length * 6.9 + 18;
+    mk('rect', { width: w, height: 18, rx: 9, style: 'fill:var(--surface);stroke:' + color + ';stroke-width:1.5' }, pill);
+    mk('text', { x: 9, y: 13, style: 'font:600 11px var(--font-mono);fill:' + color }, pill).textContent = branch;
+    if (anim && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      g.animate([{ opacity: 0, transform: 'translate(380px,' + y + 'px)' }, { opacity: 1, transform: 'translate(350px,' + y + 'px)' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420 });
+    }
+  }
+  tree(20, '~/projeto', 'main', 'var(--lane-main)');
+  document.getElementById('add').onclick = function () {
+    tree(116, '~/hotfix', 'hotfix/senha', 'var(--lane-hotfix)', true); this.disabled = true;
+    document.getElementById('cap').textContent = 'Nova pasta, nova branch, mesmo .git. Você corrige o bug em ~/hotfix sem guardar ou perder o que está pela metade em ~/projeto.';
+  };
+</script>
+</body></html>
