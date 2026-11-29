@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramo · Revisão de pré-requisito</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&amp;family=Instrument+Sans:wght@400..600&amp;family=JetBrains+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0;background:#f4f6f8}
+a{color:#0d7a6f}a:hover{color:#0a5f57}
+</style>
+</head>
+<body>
+<div style="min-height: 800px; background: #f4f6f8; color: #131a22; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.55;">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 40px; background: #ffffff; border-bottom: 1px solid #d9dfe6;">
+    <div style="display: flex; align-items: baseline; gap: 12px;">
+      <a href="index.html" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -0.03em; color: #131a22; text-decoration: none;">Ramo</a>
+      <span style="font-size: 13px; color: #556171;">Revisão · HEAD e histórico</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #556171;">sessão · 14 de 25 min</span>
+      <div style="width: 120px; height: 6px; border-radius: 999px; background: #eaeef2;"><div style="width: 56%; height: 6px; border-radius: 999px; background: #0d7a6f;"></div></div>
+      <a href="resumo.html" style="font-size: 14px; color: #556171; text-decoration: none;">Encerrar</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 40px; display: flex; flex-direction: column; gap: 28px; box-sizing: border-box;">
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #556171;">Um passo atrás</span>
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 40px; line-height: 44px; font-weight: 650; letter-spacing: -0.02em; max-width: 22ch;">Antes de criar branches, vamos rever onde o HEAD está</h1>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; align-items: start;">
+      <section style="background: #ffffff; border: 1px solid #d9dfe6; border-radius: 16px; overflow: hidden; min-width: 0;">
+        <div style="padding: 24px 24px 8px; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #556171;">Pergunta rápida</span>
+          <p style="margin: 0; font-size: 18px; line-height: 27px; font-weight: 500;">Se você rodar <code style="font-family: 'JetBrains Mono', monospace; font-size: 16px; color: #0d7a6f;">git commit</code> agora, em qual faixa o commit novo vai aparecer?</p>
+        </div>
+        <div style="overflow-x: auto; padding: 8px 0;">
+          <svg width="560" height="170" viewBox="0 0 560 170" role="img" aria-label="Grafo: main com três commits, feature/login com dois commits saindo do segundo; HEAD em feature/login; um commit fantasma tracejado indica a pergunta">
+            <line x1="0" y1="64" x2="560" y2="64" stroke="#d9dfe6" stroke-dasharray="2 6"/>
+            <line x1="0" y1="124" x2="560" y2="124" stroke="#d9dfe6" stroke-dasharray="2 6"/>
+            <path d="M40 64H232" stroke="#0d7a6f" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M104 64C150 64 122 124 168 124H296" stroke="#c2410c" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <circle cx="40" cy="64" r="8" fill="#0d7a6f" stroke="#ffffff" stroke-width="3"/>
+            <circle cx="104" cy="64" r="8" fill="#0d7a6f" stroke="#ffffff" stroke-width="3"/>
+            <circle cx="232" cy="64" r="8" fill="#0d7a6f" stroke="#ffffff" stroke-width="3"/>
+            <circle cx="168" cy="124" r="8" fill="#c2410c" stroke="#ffffff" stroke-width="3"/>
+            <circle cx="296" cy="124" r="8" fill="#c2410c" stroke="#ffffff" stroke-width="3"/>
+            <circle cx="296" cy="124" r="14" fill="none" stroke="#131a22" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <circle cx="400" cy="94" r="12" fill="none" stroke="#a9b3bf" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <text x="395" y="99" font-family="JetBrains Mono" font-size="13" font-weight="600" fill="#556171">?</text>
+            <rect x="208" y="28" width="48" height="20" rx="10" fill="#ffffff" stroke="#0d7a6f" stroke-width="1.5"/>
+            <text x="217" y="42" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#0d7a6f">main</text>
+            <rect x="226" y="148" width="140" height="20" rx="10" fill="#c2410c"/>
+            <text x="235" y="162" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#ffffff">feature/login</text>
+            <text x="328" y="162" font-family="JetBrains Mono" font-size="9" font-weight="700" fill="#ffffff">◂ HEAD</text>
+          </svg>
+        </div>
+        <fieldset style="border: 0; margin: 0; padding: 8px 24px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+          <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Escolha a faixa</legend>
+          <button type="button" style="height: 48px; border-radius: 10px; border: 1.5px solid #0d7a6f; background: #ffffff; color: #0d7a6f; font: 600 13px 'JetBrains Mono', monospace; cursor: pointer;">main</button>
+          <button type="button" style="height: 48px; border-radius: 10px; border: 1.5px solid #c2410c; background: #ffffff; color: #c2410c; font: 600 13px 'JetBrains Mono', monospace; cursor: pointer;">feature/login</button>
+          <button type="button" style="height: 48px; border-radius: 10px; border: 1.5px solid #a9b3bf; background: #ffffff; color: #556171; font: 500 14px 'Instrument Sans', sans-serif; cursor: pointer;">Numa faixa nova</button>
+        </fieldset>
+      </section>
+
+      <div style="display: flex; flex-direction: column; gap: 24px; min-width: 0;">
+        <section style="background: #ffffff; border: 1px solid #d9dfe6; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px;">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600;">Por que estou vendo isto?</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 22px;">Nas últimas 3 tentativas, a branch nasceu fora da <code style="font-family: 'JetBrains Mono', monospace; font-size: 13px;">main</code>. Isso costuma acontecer quando não está claro onde o HEAD está.</p>
+          <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px;">
+              <span>Histórico de commits</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px; font: 600 11px/1 'Instrument Sans', sans-serif; letter-spacing: 0.04em; padding: 5px 9px; border-radius: 999px; border: 1px solid #0d7a6f; color: #0d7a6f;">88 · revisar</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px;">
+              <span>Branch</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px; font: 600 11px/1 'Instrument Sans', sans-serif; letter-spacing: 0.04em; padding: 5px 9px; border-radius: 999px; border: 1px solid #9a5a00; color: #9a5a00;">63 · pausado</span>
+            </div>
+          </div>
+          <p style="margin: 0; font-size: 13px; line-height: 20px; color: #556171;">Sua pontuação de Branch não cai por estar aqui. Depois desta revisão você volta ao mesmo exercício.</p>
+        </section>
+
+        <section style="background: #e2f3f0; border-radius: 16px; padding: 20px 24px; display: flex; flex-direction: column; gap: 6px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #0d7a6f;">Lembrete</span>
+          <p style="margin: 0; font-size: 14px; line-height: 22px;">O anel tracejado e o <strong>◂ HEAD</strong> marcam onde você está. Todo comando novo parte dali.</p>
+        </section>
+
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;">
+          <a href="pratica.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 6px; color: #556171; font-size: 14px; text-decoration: none;">Pular e voltar ao exercício</a>
+          <a href="resumo.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 6px; background: #0d7a6f; color: #ffffff; font-weight: 500; font-size: 15px; text-decoration: none;">Responder</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>
