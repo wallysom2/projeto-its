@@ -1,6 +1,6 @@
 # Índice de especificações
 
-Specs do MVP do ITS de Git (decisões D-016 a D-018 no [briefing](../briefing.md)).
+Specs do MVP do ITS de Git (decisões D-016 a D-021 no [briefing](../briefing.md)).
 O fluxo de trabalho está em [`processo.md`](../processo.md).
 
 | # | Spec | Prioridade | Status | Branch | PR |
@@ -8,7 +8,8 @@ O fluxo de trabalho está em [`processo.md`](../processo.md).
 | 01 | [Grafo de progresso](./01-grafo-progresso.md) | P1 | Aprovada — implementada (`web/src/domain`) | `feature/esqueleto-dominio` | #2 |
 | 02 | [Modelo do aluno](./02-modelo-aluno.md) | P1 | Aprovada — implementada (`web/src/domain`) | `feature/esqueleto-dominio` | #2 |
 | 03 | [Terminal e simulador de Git](./03-simulador-git.md) | P1 | Aprovada — implementada (`web/src/simulator`) | `feature/esqueleto-dominio` | #2 |
-| 04 | [Atividades, feedback e recomendação](./04-atividades-feedback.md) | P1 | Aprovada — implementada (`web/src/content`, `web/src/tutor`, `web/src/components`) | `feature/atividades`, `feature/interface-tutor` | — |
+| 04 | [Atividades, feedback e recomendação](./04-atividades-feedback.md) | P1 | Aprovada — blocos e revisão revistos (D-020, D-021) | `feature/telas-ramo` | — |
+| 05 | [Telas da sessão](./05-telas-sessao.md) | P1 | Rascunho — implementada, aguardando revisão | `feature/telas-ramo` | — |
 
 ## Ordem de implementação
 

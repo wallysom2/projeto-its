@@ -4,7 +4,7 @@
 
 - **Prioridade:** P1 (MVP)
 - **Status:** aprovada (PR #1)
-- **Decisões relacionadas:** D-015, D-017, D-018
+- **Decisões relacionadas:** D-015, D-017, D-018, D-020, D-021
 
 ## Objetivo
 
@@ -26,14 +26,15 @@ como mediação) e a carga cognitiva (uma coisa por vez).
 
 ## Jornada do usuário
 
-1. O tutor escolhe a próxima atividade e mostra a explicação da recomendação.
-2. O estudante lê uma explicação curta do conceito (até ~80 palavras).
+1. O tutor escolhe o conceito do próximo bloco e mostra a explicação da recomendação.
+2. Na primeira visita ao conceito, o estudante vê a apresentação (spec 05); nas seguintes,
+   vai direto à prática (pode rever a apresentação).
 3. Resolve a atividade:
    - múltipla escolha: escolhe uma alternativa e clica em "Verificar";
    - terminal: digita comandos à vontade e clica em "Verificar" quando achar que concluiu.
 4. O tutor avalia, aplica o evento (spec 02) e mostra feedback.
 5. Se errou, pode tentar de novo ou abrir a próxima dica.
-6. Se acertou, clica em "Continuar" e o ciclo recomeça.
+6. Se acertou, segue para o próximo exercício do bloco. Ao fim do bloco, volta ao mapa.
 
 ## Regras
 
@@ -75,19 +76,36 @@ como mediação) e a carga cognitiva (uma coisa por vez).
 - No erro de múltipla escolha: o `feedbackByOption` da alternativa escolhida.
 - No erro ou parcial de terminal: quais verificações foram atendidas e quais faltam.
 
-### Seleção da próxima atividade
+### Blocos de exercícios (D-020)
 
-1. Candidatos: conceitos do MVP liberados e com pontuação < 80.
-2. Escolher o de menor nível; em empate, a ordem da tabela do briefing §3.3.
-3. Dentro do conceito, a atividade menos vezes concluída; em empate, a ordem definida.
-4. Se não houver candidatos (todos ≥ 80), mostrar a tela de conclusão do MVP.
+A prática é organizada em blocos: cada visita a um conceito tem até **3 exercícios**.
 
-### Recomendação de revisão
+1. Ao iniciar um bloco, o conceito é escolhido entre os candidatos: conceitos do MVP
+   liberados e com pontuação < 80. Escolhe-se o de menor nível; em empate, a ordem da
+   tabela do briefing §3.3.
+2. Dentro do conceito, cada exercício é a atividade menos vezes concluída; em empate, a
+   ordem definida.
+3. Um exercício termina quando o estudante acerta ou pula. Pular conta como exercício do
+   bloco.
+4. O bloco termina após o 3º exercício, ou antes, se o conceito chegar a 80. Então o
+   estudante volta ao mapa, que mostra o novo próximo passo (que pode ser o mesmo conceito).
+5. Se não houver candidatos (todos ≥ 80), mostrar a tela de conclusão do MVP.
 
-- Após 2 erros seguidos na mesma atividade, se algum pré-requisito direto do conceito tiver
-  pontuação < 80, o tutor sugere revisar o de menor pontuação. A sugestão é opcional: o
-  estudante pode aceitar ou continuar.
-- Se aceitar, a próxima atividade é desse pré-requisito; depois, a seleção volta ao normal.
+### Recomendação de revisão (D-021)
+
+- Após **3 erros seguidos** no mesmo exercício, se o conceito tiver pré-requisitos diretos,
+  o tutor sugere revisar o de menor pontuação. A sugestão é opcional: o estudante pode
+  aceitar ou continuar tentando.
+- Não se exige que o pré-requisito esteja abaixo de 80: como os blocos seguem a ordem do
+  caminho, os pré-requisitos já estão em 80 ou mais quando o estudante chega a um conceito,
+  e com essa condição a revisão nunca apareceria (o protótipo também revisa um
+  pré-requisito com 88).
+- Se aceitar, faz **uma** atividade do pré-requisito (tela de revisão, spec 05). Ao acertar
+  ou pular, **volta ao mesmo exercício**, com as tentativas e dicas que já tinha; a contagem
+  de erros seguidos recomeça do zero.
+- A revisão não conta como exercício do bloco, e a pontuação do conceito pausado não muda
+  enquanto o estudante revisa. A atividade de revisão pontua normalmente para o
+  pré-requisito.
 
 ### Explicação da recomendação
 
@@ -100,7 +118,9 @@ Toda atividade mostra uma linha com o motivo, gerada das regras acima. Exemplos:
 ## Dados e estados
 
 - Por atividade em curso: tentativas, dicas abertas, se já recebeu parcial, erros seguidos.
-- Por sessão: número de conclusões por atividade (para a regra de seleção).
+- Por sessão: número de conclusões por atividade (para a regra de seleção), o bloco atual
+  (conceito e número do exercício), os conceitos já apresentados e o exercício pausado
+  durante uma revisão.
 - Finalidade: aplicar a tabela de eventos e escolher a próxima atividade.
 
 ## Tratamento de erros e limites
@@ -111,10 +131,20 @@ Toda atividade mostra uma linha com o motivo, gerada das regras acima. Exemplos:
 
 ## Cenários de aceitação
 
-### Cenário: primeira atividade
+### Cenário: primeiro bloco
 - Dado o início da sessão
-- Então a atividade apresentada é de "Versionamento de código", de múltipla escolha
+- Então o próximo passo é "Versionamento de código", com 3 exercícios de múltipla escolha
 - E a explicação diz que é o primeiro conceito do caminho
+
+### Cenário: fim do bloco
+- Dado o 3º exercício de um bloco
+- Quando o estudante acerta ou pula
+- Então volta ao mapa
+
+### Cenário: fim antecipado do bloco
+- Dado que "Git" tem 75 no 2º exercício do bloco
+- Quando o estudante acerta sem dica (→ 90)
+- Então o bloco termina e o estudante volta ao mapa
 
 ### Cenário: dica gradual
 - Dado uma atividade em andamento
@@ -129,13 +159,20 @@ Toda atividade mostra uma linha com o motivo, gerada das regras acima. Exemplos:
 - E, se verificar de novo sem mudar nada, recebe `error_after_help` (−2)
 
 ### Cenário: sugestão de revisão
-- Dado que "Staging area" tem 72 e o estudante erra duas vezes seguidas uma atividade de
+- Dado que "Staging area" tem 84 e o estudante erra três vezes seguidas uma atividade de
   "`git add`"
 - Então o tutor sugere revisar "Staging area"
 
+### Cenário: volta ao exercício depois da revisão
+- Dado que o estudante aceitou revisar "Staging area" depois de 3 erros e 1 dica em
+  "`git add`"
+- Quando acerta (ou pula) a atividade de revisão
+- Então volta ao mesmo exercício de "`git add`", ainda com 3 tentativas e 1 dica
+- E a pontuação de "`git add`" é a mesma de antes da revisão
+
 ### Cenário: avanço de conceito
 - Dado que "Versionamento de código" chega a 80
-- Então a próxima atividade é de "Git"
+- Então o próximo bloco é de "Git"
 
 ## Fora de escopo
 
