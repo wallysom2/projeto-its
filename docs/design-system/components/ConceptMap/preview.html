@@ -1,0 +1,36 @@
+<!-- @dsCard group="Modelo do aluno" height=300 subtitle="Pré-requisitos e o que já está liberado" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><title>ConceptMap</title></head>
+<body>
+<div class="rm-stage">
+  <div style="overflow-x:auto"><svg id="map" width="760" height="232" viewBox="0 0 760 232" role="img" aria-label="Mapa de conceitos"></svg></div>
+  <div class="rm-row rm-muted" style="font-size:12px;gap:16px">
+    <span><b style="color:var(--accent)">●</b> consolidado (80+)</span><span><b style="color:var(--warning)">●</b> em desenvolvimento</span><span>○ liberado</span><span>⋯ bloqueado</span>
+  </div>
+</div>
+<script>
+  var N = 'http://www.w3.org/2000/svg', s = document.getElementById('map');
+  function mk(t, a, p) { var e = document.createElementNS(N, t); for (var k in a) e.setAttribute(k, a[k]); (p || s).appendChild(e); return e; }
+  var nodes = {
+    commit: [20, 96, 'Commit', 92, 'done'], hist: [170, 96, 'Histórico', 88, 'done'],
+    gcommit: [330, 30, 'git commit', 84, 'done'], branch: [330, 162, 'Branch', 62, 'progress current'],
+    merge: [500, 120, 'git merge', null, 'open'], worktree: [500, 200, 'git worktree', null, 'locked'],
+    gitflow: [650, 120, 'GitFlow', null, 'locked']
+  };
+  var edges = [['commit', 'hist'], ['hist', 'gcommit'], ['hist', 'branch'], ['branch', 'merge'], ['branch', 'worktree'], ['merge', 'gitflow'], ['branch', 'gitflow']];
+  var W = 112, H = 40;
+  edges.forEach(function (e) {
+    var a = nodes[e[0]], b = nodes[e[1]], x1 = a[0] + W, y1 = a[1] + H / 2, x2 = b[0], y2 = b[1] + H / 2;
+    mk('path', { d: 'M' + x1 + ' ' + y1 + 'C' + (x1 + 30) + ' ' + y1 + ' ' + (x2 - 30) + ' ' + y2 + ' ' + x2 + ' ' + y2, class: 'rm-cedge' + (a[4] === 'done' && b[4] === 'done' ? ' rm-cedge--done' : ''), 'marker-end': 'url(#ar)' });
+  });
+  var d = mk('defs', {}); var mkr = mk('marker', { id: 'ar', viewBox: '0 0 6 6', refX: 5, refY: 3, markerWidth: 6, markerHeight: 6, orient: 'auto' }, d);
+  mk('path', { d: 'M0 0L6 3L0 6z', style: 'fill:var(--line-strong)' }, mkr);
+  Object.keys(nodes).forEach(function (k) {
+    var n = nodes[k], g = mk('g', { class: 'rm-cnode ' + n[4].split(' ').map(function (c) { return 'rm-cnode--' + c; }).join(' '), transform: 'translate(' + n[0] + ' ' + n[1] + ')' });
+    mk('rect', { width: W, height: H, rx: 10 }, g);
+    mk('text', { x: 12, y: n[3] != null ? 14 : 20 }, g).textContent = n[2];
+    if (n[3] != null) mk('text', { x: 12, y: 29, class: 'rm-cnode-sub' }, g).textContent = n[3] + '/100';
+    if (n[4] === 'locked') mk('text', { x: 12, y: 20, class: 'rm-cnode-sub', style: 'display:none' }, g);
+  });
+</script>
+</body></html>

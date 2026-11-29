@@ -1,0 +1,27 @@
+<!-- @dsCard group="Modelo do aluno" height=230 subtitle="0 a 100 por conceito; limiares 50 e 80" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><title>MasteryMeter</title></head>
+<body>
+<div class="rm-stage">
+  <div class="rm-meter" id="m" data-level="mid">
+    <div class="rm-meter-top"><strong>Branch</strong><span class="rm-row" style="gap:10px"><span class="rm-state rm-state--mid" id="st">Em desenvolvimento</span><output id="v">62</output></span></div>
+    <div class="rm-meter-track"><div class="rm-meter-fill" id="f" style="width:62%"></div><div class="rm-meter-tick" style="left:50%"></div><div class="rm-meter-tick" style="left:80%"></div></div>
+    <div class="rm-meter-scale"><span style="left:0;transform:none">0</span><span style="left:50%">50</span><span style="left:80%">80</span><span style="left:100%;transform:translateX(-100%)">100</span></div>
+  </div>
+  <div class="rm-row" id="ev"></div>
+</div>
+<script>
+  var v = 62, m = document.getElementById('m');
+  var states = { low: ['Não pronto', 'rm-state--low'], mid: ['Em desenvolvimento', 'rm-state--mid'], high: ['Apto para avançar', 'rm-state--high'] };
+  function set(nv) {
+    v = Math.max(0, Math.min(100, nv));
+    var lvl = v < 50 ? 'low' : v < 80 ? 'mid' : 'high';
+    m.dataset.level = lvl; document.getElementById('f').style.width = v + '%'; document.getElementById('v').textContent = v;
+    var st = document.getElementById('st'); st.textContent = states[lvl][0]; st.className = 'rm-state ' + states[lvl][1];
+  }
+  [['Correta sem dica', 15], ['Correta após 1 dica', 10], ['Parcial', 5], ['Erro', -5]].forEach(function (e) {
+    var b = document.createElement('button'); b.className = 'rm-btn'; b.innerHTML = e[0] + ' <span class="rm-mono" style="color:var(--ink-muted)">' + (e[1] > 0 ? '+' : '') + e[1] + '</span>';
+    b.onclick = function () { set(v + e[1]); }; document.getElementById('ev').appendChild(b);
+  });
+</script>
+</body></html>

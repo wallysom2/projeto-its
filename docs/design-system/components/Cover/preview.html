@@ -1,0 +1,39 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><title>Ramo — capa</title>
+<style>
+  html, body { margin: 0; background: var(--bg); }
+  .cv { position: relative; width: 960px; height: 288px; overflow: hidden; background: var(--bg); }
+  .cv svg { position: absolute; inset: 0; }
+  .work { fill: var(--area-work); } .stage { fill: var(--area-stage); } .repo { fill: var(--area-repo); } .remote { fill: var(--area-remote); }
+  .cut { fill: var(--bg); } .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .txt { position: absolute; left: 48px; bottom: 40px; max-width: 440px; }
+  .name { font: 700 120px/.92 var(--font-display); letter-spacing: -0.04em; color: var(--ink); margin: 0; }
+  .tag { font: 400 14px/20px var(--font-sans); color: var(--ink-muted); margin: 16px 0 0; }
+</style></head>
+<body>
+<div class="cv">
+  <svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+    <!--
+      blocks: area-work, area-stage, area-repo (= accent), area-remote — four bands 48px tall (space-12), 16px apart (space-4), bleeding off the right edge
+      arrangement: staggered starts (480 / 544 / 608 / 672, steps of 64) like branches born at different commits in a commit graph
+      pattern: literal motif (the commit graph) — ground-coloured discs cut out of each band at a 64px pitch, one dashed ring for HEAD; chosen because the README says "the commit is the centre of Git"
+      scales: radius-pill on band ends (rx 24 = half of 48), disc r 8, pitch 64, gaps space-4
+    -->
+    <rect class="repo"   x="480" y="24"  width="520" height="48" rx="24"/>
+    <rect class="stage"  x="608" y="88"  width="400" height="48" rx="24"/>
+    <rect class="work"   x="672" y="152" width="340" height="48" rx="24"/>
+    <rect class="remote" x="544" y="216" width="460" height="48" rx="24"/>
+    <g class="cut">
+      <circle cx="504" cy="48" r="8"/><circle cx="568" cy="48" r="8"/><circle cx="632" cy="48" r="8"/><circle cx="696" cy="48" r="8"/><circle cx="760" cy="48" r="8"/><circle cx="824" cy="48" r="8"/><circle cx="888" cy="48" r="8"/>
+      <circle cx="632" cy="112" r="8"/><circle cx="696" cy="112" r="8"/><circle cx="760" cy="112" r="8"/><circle cx="824" cy="112" r="8"/>
+      <circle cx="696" cy="176" r="8"/><circle cx="760" cy="176" r="8"/>
+      <circle cx="568" cy="240" r="8"/><circle cx="632" cy="240" r="8"/><circle cx="696" cy="240" r="8"/><circle cx="760" cy="240" r="8"/><circle cx="824" cy="240" r="8"/>
+    </g>
+  </svg>
+  <div class="txt">
+    <p class="name">Ramo</p>
+    <p class="tag">Git que você vê acontecer, um comando por vez.</p>
+  </div>
+</div>
+</body></html>

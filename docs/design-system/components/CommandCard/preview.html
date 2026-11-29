@@ -1,0 +1,24 @@
+<!-- @dsCard group="Conteúdo" height=250 subtitle="Sintaxe, efeito e antes/depois" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><title>CommandCard</title></head>
+<body>
+<div class="rm-stage">
+  <article class="rm-cmdcard">
+    <div class="rm-cmdcard-text">
+      <span class="rm-label">Branch · nível 2</span>
+      <div class="rm-cmdcard-syntax">git branch <var>&lt;nome&gt;</var></div>
+      <p>Cria um novo ponteiro no commit em que você está. Nenhum arquivo é copiado e você <strong>continua</strong> na branch atual.</p>
+      <div class="rm-row"><button class="rm-btn rm-btn--primary" id="play">Ver o efeito</button><span class="rm-muted" style="font-size:13px">Requer: Histórico de commits</span></div>
+    </div>
+    <div class="rm-cmdcard-viz"><span class="rm-label" id="lbl">Antes</span><div id="viz"></div></div>
+  </article>
+</div>
+<script>
+  var viz = document.getElementById('viz'), lbl = document.getElementById('lbl');
+  var g = Ramo.graph(viz, { seed: ['git commit -m a', 'git commit -m b', 'git commit -m c'], step: 48, lane: 48, padTop: 56 });
+  document.getElementById('play').onclick = function () {
+    if (g.repo.branches['feature']) { location.reload(); return; }
+    g.run('git branch feature'); lbl.textContent = 'Depois de git branch feature'; this.textContent = 'Ver de novo';
+  };
+</script>
+</body></html>
