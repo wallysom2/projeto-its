@@ -1,0 +1,19 @@
+<!-- @dsCard group="Prática" height=470 subtitle="Digite comandos de verdade; o grafo responde" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><title>Terminal</title></head>
+<body>
+<div class="rm-stage">
+  <div id="term"></div>
+  <div class="rm-panel" id="graph"></div>
+</div>
+<script>
+  var g = Ramo.graph(document.getElementById('graph'), { seed: ['git commit -m "Primeira versão"', 'git commit -m "Adiciona README"'], minWidth: 520, padTop: 58 });
+  var t = Ramo.terminal(document.getElementById('term'), {
+    id: 'term-demo',
+    placeholder: 'tente: git switch -c feature/menu',
+    lines: [['cmd', 'git log --oneline'], ['out', g.repo.branches.main + ' Adiciona README'], ['muted', '# Crie uma branch, faça um commit nela e volte para a main.'], ['cmd', 'git chekout main'], ['error', "git: 'chekout' não está neste exercício."], ['hint', 'Confira a grafia: checkout. Ou use git switch.']],
+    onCommand: function (cmd) { return g.run(cmd); },
+    onResult: function (cmd, r) { if (r.ok && r.explain) t.line(r.explain, 'muted'); t.setTitle('~/meu-projeto (' + g.repo.head + ')'); }
+  });
+</script>
+</body></html>

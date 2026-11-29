@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramo · Apresentação do conceito</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&amp;family=Instrument+Sans:wght@400..600&amp;family=JetBrains+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0;background:#f4f6f8}
+a{color:#0d7a6f}a:hover{color:#0a5f57}
+</style>
+</head>
+<body>
+<div style="min-height: 800px; background: #f4f6f8; color: #131a22; font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.55;">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 40px; background: #ffffff; border-bottom: 1px solid #d9dfe6;">
+    <div style="display: flex; align-items: baseline; gap: 12px;">
+      <a href="index.html" style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -0.03em; color: #131a22; text-decoration: none;">Ramo</a>
+      <span style="font-size: 13px; color: #556171;">Branch · apresentação</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #556171;">sessão · 2 de 25 min</span>
+      <div style="width: 120px; height: 6px; border-radius: 999px; background: #eaeef2;"><div style="width: 8%; height: 6px; border-radius: 999px; background: #0d7a6f;"></div></div>
+      <a href="resumo.html" style="font-size: 14px; color: #556171; text-decoration: none;">Encerrar</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: 0 auto; padding: 40px; display: flex; flex-direction: column; gap: 28px; box-sizing: border-box;">
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #556171;">Conceito novo · requer Histórico de commits</span>
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 52px; line-height: 56px; font-weight: 700; letter-spacing: -0.03em; max-width: 16ch;">Uma branch é só um ponteiro</h1>
+    </div>
+
+    <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); background: #ffffff; border: 1px solid #d9dfe6; border-radius: 16px; overflow: hidden;">
+      <div style="padding: 32px; display: flex; flex-direction: column; gap: 18px; min-width: 0;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 600; line-height: 1.3;">git branch <span style="color: #0d7a6f;">&lt;nome&gt;</span></div>
+        <p style="margin: 0; font-size: 16px; line-height: 26px; max-width: 46ch;">Cria um novo nome que aponta para o commit em que você está agora. Nenhum arquivo é copiado.</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+          <div style="background: #e3f4ea; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;">
+            <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #12804a;">Muda</span>
+            <span style="font-size: 14px; line-height: 21px;">Surge um ponteiro novo no mesmo commit</span>
+          </div>
+          <div style="background: #eaeef2; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;">
+            <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #556171;">Não muda</span>
+            <span style="font-size: 14px; line-height: 21px;">Seus arquivos e a branch em que você está</span>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 22px; color: #556171;">Para criar e já mudar para a branch nova: <code style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #131a22; background: #eaeef2; padding: 1px 6px; border-radius: 4px;">git switch -c &lt;nome&gt;</code></p>
+      </div>
+
+      <div style="background: #eaeef2; border-left: 1px solid #d9dfe6; padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #556171;">Antes</span>
+          <svg width="300" height="84" viewBox="0 0 300 84" role="img" aria-label="Três commits em main; main e HEAD no último">
+            <line x1="0" y1="62" x2="300" y2="62" stroke="#d9dfe6" stroke-dasharray="2 6"/>
+            <path d="M40 62H200" stroke="#0d7a6f" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="40" cy="62" r="8" fill="#0d7a6f" stroke="#eaeef2" stroke-width="3"/>
+            <circle cx="120" cy="62" r="8" fill="#0d7a6f" stroke="#eaeef2" stroke-width="3"/>
+            <circle cx="200" cy="62" r="8" fill="#0d7a6f" stroke="#eaeef2" stroke-width="3"/>
+            <circle cx="200" cy="62" r="14" fill="none" stroke="#131a22" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <rect x="150" y="26" width="100" height="20" rx="10" fill="#0d7a6f"/>
+            <text x="160" y="40" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#ffffff">main</text>
+            <text x="198" y="40" font-family="JetBrains Mono" font-size="9" font-weight="700" fill="#ffffff">◂ HEAD</text>
+          </svg>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #0d7a6f;">Depois de git branch feature</span>
+          <svg width="300" height="108" viewBox="0 0 300 108" role="img" aria-label="Os mesmos três commits; main com HEAD e feature apontam para o último">
+            <line x1="0" y1="86" x2="300" y2="86" stroke="#d9dfe6" stroke-dasharray="2 6"/>
+            <path d="M40 86H200" stroke="#0d7a6f" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="40" cy="86" r="8" fill="#0d7a6f" stroke="#eaeef2" stroke-width="3"/>
+            <circle cx="120" cy="86" r="8" fill="#0d7a6f" stroke="#eaeef2" stroke-width="3"/>
+            <circle cx="200" cy="86" r="8" fill="#0d7a6f" stroke="#eaeef2" stroke-width="3"/>
+            <circle cx="200" cy="86" r="14" fill="none" stroke="#131a22" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <rect x="150" y="50" width="100" height="20" rx="10" fill="#0d7a6f"/>
+            <text x="160" y="64" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#ffffff">main</text>
+            <text x="198" y="64" font-family="JetBrains Mono" font-size="9" font-weight="700" fill="#ffffff">◂ HEAD</text>
+            <rect x="163" y="24" width="74" height="20" rx="10" fill="#ffffff" stroke="#c2410c" stroke-width="1.5"/>
+            <text x="172" y="38" font-family="JetBrains Mono" font-size="11" font-weight="600" fill="#c2410c">feature</text>
+          </svg>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 22px;">As duas pílulas estão no mesmo commit. O HEAD continua em <strong>main</strong>.</p>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+      <button type="button" style="height: 44px; padding: 0 16px; border-radius: 6px; border: 0; background: transparent; color: #556171; font: 500 15px 'Instrument Sans', sans-serif; cursor: pointer;">Ver a animação de novo</button>
+      <a href="pratica.html" style="display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 6px; background: #0d7a6f; color: #ffffff; font-weight: 500; font-size: 15px; text-decoration: none;">Praticar no terminal</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

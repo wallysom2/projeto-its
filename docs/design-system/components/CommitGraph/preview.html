@@ -1,0 +1,30 @@
+<!-- @dsCard group="Visualização" height=360 subtitle="Clique nos comandos e veja o repositório mudar" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><title>CommitGraph</title></head>
+<body>
+<div class="rm-stage">
+  <div class="rm-row" id="cmds"></div>
+  <div class="rm-panel" id="panel"></div>
+</div>
+<script>
+  var panel = document.getElementById('panel');
+  var g = Ramo.graph(panel, { seed: ['git commit -m "Primeira versão"', 'git commit -m "Adiciona README"'], minWidth: 560 });
+  var cap = document.createElement('div'); cap.className = 'rm-caption'; panel.appendChild(cap);
+  function say(cmd, r) {
+    cap.className = 'rm-caption' + (r.ok ? '' : ' is-error');
+    cap.innerHTML = '';
+    var c = document.createElement('code'); c.textContent = cmd; cap.appendChild(c);
+    var p = document.createElement('p'); p.textContent = r.ok ? r.explain : (r.out[0] + ' ' + (r.hint || '')); cap.appendChild(p);
+  }
+  say('git log', { ok: true, explain: 'Dois commits em main. O anel tracejado marca onde o HEAD está. Execute um comando por vez.' });
+  var steps = ['git switch -c feature/login', 'git commit -m "Tela de login"', 'git commit -m "Valida senha"', 'git switch main', 'git commit -m "Corrige rodapé"', 'git merge feature/login'];
+  var box = document.getElementById('cmds');
+  steps.forEach(function (s, i) {
+    var b = document.createElement('button'); b.className = 'rm-cmdchip'; b.textContent = s.replace(/^git /, 'git '); b.disabled = i > 0;
+    b.onclick = function () { say(s, g.run(s)); b.disabled = true; var nx = box.children[i + 1]; if (nx) nx.disabled = false; else reset.hidden = false; };
+    box.appendChild(b);
+  });
+  var reset = document.createElement('button'); reset.className = 'rm-btn rm-btn--ghost'; reset.textContent = 'Recomeçar'; reset.hidden = true;
+  reset.onclick = function () { location.reload(); }; box.appendChild(reset);
+</script>
+</body></html>

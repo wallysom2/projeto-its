@@ -1,0 +1,29 @@
+<!-- @dsCard group="Tutor" height=300 subtitle="Dicas graduais (Zona de Desenvolvimento Proximal)" -->
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><title>HintLadder</title></head>
+<body>
+<div class="rm-stage">
+  <div class="rm-hints" id="h"></div>
+  <div class="rm-row"><button class="rm-btn" id="more">Preciso de mais ajuda</button><span class="rm-muted" style="font-size:13px" id="cost">Acerto após 1 dica vale +10</span></div>
+</div>
+<script>
+  var hints = [
+    ['Dica curta', 'Uma branch nova nasce onde o HEAD está agora.'],
+    ['Dica com um passo', 'Primeiro volte para a <code>main</code>. Depois crie a branch a partir dali.'],
+    ['Exemplo resolvido', '<code>git switch main</code> e então <code>git switch -c hotfix/senha</code>.']
+  ];
+  var open = 1, box = document.getElementById('h');
+  function render() {
+    box.innerHTML = '';
+    hints.forEach(function (x, i) {
+      var d = document.createElement('div'); d.className = 'rm-hint ' + (i < open ? 'rm-hint--open' : 'rm-hint--locked');
+      d.innerHTML = '<span class="rm-hint-step">' + (i + 1) + '</span><div class="rm-hint-body"><span class="rm-label">' + x[0] + '</span><p>' + (i < open ? x[1] : 'Disponível se precisar.') + '</p></div>';
+      box.appendChild(d);
+    });
+    document.getElementById('cost').textContent = ['Acerto sem dica vale +15', 'Acerto após 1 dica vale +10', 'Acerto após 2+ dicas vale +5', 'Acerto após 2+ dicas vale +5'][open];
+    document.getElementById('more').disabled = open >= hints.length;
+  }
+  document.getElementById('more').onclick = function () { open++; render(); };
+  render();
+</script>
+</body></html>
