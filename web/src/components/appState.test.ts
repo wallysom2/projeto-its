@@ -137,6 +137,12 @@ describe("telas da sessão (spec 05)", () => {
     s = apply(s, { type: "run", input: "git init" });
     expect(s.repo.initialized).toBe(true);
     expect(s.caption?.text).toContain("repositório Git");
+    // palco animado (spec 06): plano e "O que mudou" do último comando
+    expect(s.stage?.changes).toEqual([{ sign: "+", text: "repositório criado (.git)" }]);
+    expect(s.stage?.plan.tags[0].text).toBe("repositório criado");
+    const failed = apply(s, { type: "run", input: 'git commit -m "x"' });
+    expect(failed.stage?.plan.failed).toBe("repo");
+    expect(failed.stage?.changes).toEqual([]);
     s = apply(s, { type: "verify", now: 0 });
     expect(s.evaluation?.outcome).toBe("correct");
     expect(s.session.solvedCommands).toEqual(["git init"]);

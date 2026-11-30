@@ -21,6 +21,7 @@ import {
   submit,
 } from "@/tutor/session";
 import { type Caption, captionFor } from "./captions";
+import { type Change, diffRepo, planFor, type StagePlan } from "./stage/stageModel";
 import type { TerminalLine } from "./ramo/Terminal";
 
 export type Screen = "inicio" | "conceito" | "pratica" | "revisao" | "resumo";
@@ -31,6 +32,8 @@ interface TerminalUi {
   lines: TerminalLine[];
   commands: CommandEntry[];
   caption: Caption | null;
+  /** Palco animado do último comando (spec 06). */
+  stage: { plan: StagePlan; changes: Change[] } | null;
 }
 
 export interface AppState extends TerminalUi {
@@ -91,6 +94,7 @@ function withActivity(state: AppState, session: Session, screen: Screen): AppSta
     nextLineId: state.nextLineId + 1,
     commands: [],
     caption: null,
+    stage: null,
     effects: [],
     effectSeq: state.effectSeq + 1,
     selectedOption: null,
@@ -109,6 +113,7 @@ export function initialAppState(now = 0): AppState {
     lines: [],
     commands: [],
     caption: null,
+    stage: null,
     nextLineId: 0,
     effects: [],
     effectSeq: 0,
@@ -188,6 +193,7 @@ export function reducer(state: AppState, action: Action): AppState {
         nextLineId: id,
         commands: input.trim() ? [...state.commands, { input, error: result.error }] : state.commands,
         caption: input.trim() ? captionFor(input, result) : state.caption,
+        stage: input.trim() ? { plan: planFor(input, result, state.repo), changes: diffRepo(state.repo, result.state) } : state.stage,
         effects: result.effects,
         effectSeq: state.effectSeq + 1,
       };
@@ -236,6 +242,7 @@ export function reducer(state: AppState, action: Action): AppState {
         nextLineId: state.nextLineId + 1,
         commands: [],
         caption: null,
+        stage: null,
         effects: [],
         effectSeq: state.effectSeq + 1,
       };
@@ -243,7 +250,7 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "acceptReview": {
       if (!activity || solved || isReviewing(session)) return state;
-      const paused: TerminalUi = { repo: state.repo, lines: state.lines, commands: state.commands, caption: state.caption };
+      const paused: TerminalUi = { repo: state.repo, lines: state.lines, commands: state.commands, caption: state.caption, stage: state.stage };
       return { ...withActivity(state, acceptReview(session, action.conceptId), "revisao"), paused };
     }
 
