@@ -110,11 +110,18 @@ export function GitAreas({
 
   // Palco animado: bolinhas, etiquetas e falhas do último comando. Roda antes do FLIP
   // (efeitos rodam na ordem em que são declarados), para medir as posições finais.
+  const mounted = useRef(false);
   useLayoutEffect(() => {
     if (!hostRef.current || !svgRef.current || !tagsRef.current) return;
     layer.current ??= new PacketLayer(hostRef.current, svgRef.current, tagsRef.current);
+    // Ao montar (voltar da apresentação ou da revisão) não repete o último comando:
+    // só anima quando playKey muda depois disso (comando novo ou "Ver de novo").
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
     if (plan) layer.current.play(plan, prefersReducedMotion());
-    // O plano só roda de novo quando playKey muda (novo comando ou "Ver de novo").
+    else layer.current.stop(); // palco limpo (reinício ou atividade nova): cancela a animação antiga
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playKey]);
   // FLIP: chips e commits saem do lugar antigo e voam até o novo.
@@ -145,7 +152,7 @@ export function GitAreas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectSeq, repo]);
 
-  useEffect(() => () => layer.current?.stop(), []);
+  useEffect(() => () => layer.current?.destroy(), []);
 
   const work = Object.keys(repo.workingDir).sort();
   const staged = stagedPaths(repo);

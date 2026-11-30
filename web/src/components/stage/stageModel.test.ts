@@ -19,6 +19,9 @@ describe("O que mudou (spec 06)", () => {
     expect(diffRepo(s1, run(s1, "git add index.html").state)).toEqual([{ sign: "~", text: "index.html atualizado na staging" }]);
     expect(diffRepo(s0, run(s0, "edit style.css").state)).toEqual([{ sign: "~", text: "style.css modificado" }]);
     expect(diffRepo(s0, run(s0, "touch notas.txt").state)).toEqual([{ sign: "+", text: "notas.txt criado" }]);
+    // depois de um commit, o arquivo editado entra numa staging vazia: é "+", não "atualizado"
+    const s2 = replay(files, "git init", "git add .", 'git commit -m "a"', "edit index.html");
+    expect(diffRepo(s2, run(s2, "git add index.html").state)).toEqual([{ sign: "+", text: "index.html na staging" }]);
   });
 
   it("git commit", () => {
@@ -83,7 +86,9 @@ describe("plano de animação", () => {
 
   it("init, touch e edit", () => {
     const s0 = emptyRepo(files);
-    expect(planFor("git init", run(s0, "git init"), s0).tags[0].text).toBe("repositório criado");
+    const init = planFor("git init", run(s0, "git init"), s0);
+    expect(init.tags[0].text).toBe("repositório criado");
+    expect(init.pulses).toEqual(["col:stage", "col:repo"]);
     const s1 = replay(files, "git init");
     expect(planFor("touch a.txt", run(s1, "touch a.txt"), s1)).toMatchObject({ pulses: ["work:a.txt"], tags: [{ text: "novo" }] });
     expect(planFor("edit style.css", run(s1, "edit style.css"), s1).tags[0].text).toBe("modificado");

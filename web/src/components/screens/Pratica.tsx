@@ -121,6 +121,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
               repo={state.repo}
               effects={state.effects}
               effectSeq={state.effectSeq}
+              stageSeq={state.stageSeq}
               caption={state.caption}
               stage={state.stage}
               focus={focusFor(activity.conceptId)}

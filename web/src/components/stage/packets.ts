@@ -43,12 +43,30 @@ export class PacketLayer {
   private raf = 0;
   private last = 0;
   private timers: number[] = [];
+  /** O palco está visível na tela? A animação pausa quando sai (spec 06). */
+  private visible = true;
+  private observer: IntersectionObserver | null = null;
 
   constructor(
     private host: HTMLElement,
     private svg: SVGSVGElement,
     private tagLayer: HTMLElement,
-  ) {}
+  ) {
+    if (typeof IntersectionObserver !== "undefined") {
+      this.observer = new IntersectionObserver((entries) => {
+        this.visible = entries[entries.length - 1].isIntersecting;
+        this.last = performance.now(); // ao voltar, não "pula" o tempo em que ficou fora
+      });
+      this.observer.observe(host);
+    }
+  }
+
+  /** Para tudo e solta o observador (ao desmontar o palco). */
+  destroy() {
+    this.stop();
+    this.observer?.disconnect();
+    this.observer = null;
+  }
 
   private find(k: string): Element | null {
     return this.host.querySelector(`[data-k="${CSS.escape(k)}"]`);
@@ -166,7 +184,7 @@ export class PacketLayer {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.raf = requestAnimationFrame(this.tick);
-    if (document.hidden) return;
+    if (document.hidden || !this.visible) return;
 
     let alive = 0;
     for (const p of this.packets) {

@@ -143,6 +143,14 @@ describe("telas da sessão (spec 05)", () => {
     const failed = apply(s, { type: "run", input: 'git commit -m "x"' });
     expect(failed.stage?.plan.failed).toBe("repo");
     expect(failed.stage?.changes).toEqual([]);
+    // Enter vazio não muda o palco nem dispara a animação de novo
+    const blank = apply(failed, { type: "run", input: "   " });
+    expect(blank.stageSeq).toBe(failed.stageSeq);
+    expect(blank.stage).toBe(failed.stage);
+    // reiniciar limpa o palco e avança o stageSeq (cancela a animação antiga)
+    const reset = apply(failed, { type: "resetTerminal" });
+    expect(reset.stage).toBeNull();
+    expect(reset.stageSeq).toBe(failed.stageSeq + 1);
     s = apply(s, { type: "verify", now: 0 });
     expect(s.evaluation?.outcome).toBe("correct");
     expect(s.session.solvedCommands).toEqual(["git init"]);

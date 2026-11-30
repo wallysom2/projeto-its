@@ -44,6 +44,8 @@ export interface AppState extends TerminalUi {
   nextLineId: number;
   effects: Effect[];
   effectSeq: number;
+  /** Muda só quando o palco recebe um plano novo (ou é limpo); dispara a animação (spec 06). */
+  stageSeq: number;
   selectedOption: string | null;
   evaluation: Evaluation | null;
   lastRecord: EvidenceRecord | null;
@@ -97,6 +99,7 @@ function withActivity(state: AppState, session: Session, screen: Screen): AppSta
     stage: null,
     effects: [],
     effectSeq: state.effectSeq + 1,
+    stageSeq: state.stageSeq + 1,
     selectedOption: null,
     evaluation: null,
     lastRecord: null,
@@ -117,6 +120,7 @@ export function initialAppState(now = 0): AppState {
     nextLineId: 0,
     effects: [],
     effectSeq: 0,
+    stageSeq: 0,
     selectedOption: null,
     evaluation: null,
     lastRecord: null,
@@ -194,6 +198,7 @@ export function reducer(state: AppState, action: Action): AppState {
         commands: input.trim() ? [...state.commands, { input, error: result.error }] : state.commands,
         caption: input.trim() ? captionFor(input, result) : state.caption,
         stage: input.trim() ? { plan: planFor(input, result, state.repo), changes: diffRepo(state.repo, result.state) } : state.stage,
+        stageSeq: input.trim() ? state.stageSeq + 1 : state.stageSeq,
         effects: result.effects,
         effectSeq: state.effectSeq + 1,
       };
@@ -245,6 +250,7 @@ export function reducer(state: AppState, action: Action): AppState {
         stage: null,
         effects: [],
         effectSeq: state.effectSeq + 1,
+        stageSeq: state.stageSeq + 1,
       };
     }
 

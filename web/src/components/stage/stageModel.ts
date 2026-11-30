@@ -39,8 +39,11 @@ export function diffRepo(before: RepoState, after: RepoState): Change[] {
     if (!(path in after.workingDir)) changes.push({ sign: "-", text: `${path} removido` });
   }
 
-  for (const path of Object.keys(after.index).sort()) {
-    if (!(path in before.index)) changes.push({ sign: "+", text: `${path} na staging` });
+  // A staging que o palco mostra é o que difere do último commit (stagedPaths), não o
+  // índice cru, que guarda também os arquivos já commitados.
+  const stagedBefore = new Set(stagedPaths(before));
+  for (const path of stagedPaths(after)) {
+    if (!stagedBefore.has(path)) changes.push({ sign: "+", text: `${path} na staging` });
     else if (before.index[path] !== after.index[path]) changes.push({ sign: "~", text: `${path} atualizado na staging` });
   }
 
@@ -136,6 +139,8 @@ export function planFor(command: string, result: Pick<RunResult, "error" | "line
   for (const effect of result.effects) {
     if (effect.type === "init") {
       plan.flights.push({ from: TERMINAL, to: "col:stage", kind: "move" }, { from: TERMINAL, to: "col:repo", kind: "move" });
+      // As colunas também pulsam: sem a âncora do terminal (apresentação), é o que anima.
+      plan.pulses.push("col:stage", "col:repo");
       plan.tags.push({ target: "col:repo", text: "repositório criado", tone: "ok" });
     } else if (effect.type === "add") {
       for (const path of effect.paths) plan.flights.push({ from: `work:${path}`, to: `stage:${path}`, kind: "move" });
