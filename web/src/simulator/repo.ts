@@ -6,6 +6,26 @@ export interface Commit {
   id: string;
   message: string;
   snapshot: Snapshot;
+  parentId: string | null;
+  /** Segundo pai, só em commits de merge. */
+  mergeParentId?: string;
+  branch: string;
+}
+
+/** Repositório hospedado na "internet" (simulação de um GitHub), identificado pela URL. */
+export interface RemoteRepo {
+  url: string;
+  commits: Commit[];
+  branches: Record<string, string | null>;
+}
+
+/** Árvore de trabalho ligada ao mesmo repositório (git worktree). */
+export interface Worktree {
+  /** Nome da pasta, ex.: "projeto-hotfix". */
+  path: string;
+  branch: string;
+  workingDir: Snapshot;
+  index: Snapshot;
 }
 
 export interface RepoState {
@@ -14,13 +34,78 @@ export interface RepoState {
   /** Staging area: representa o próximo commit inteiro, como o índice do Git. */
   index: Snapshot;
   commits: Commit[];
+  /** Ponteiros locais: nome da branch → commit mais recente. */
+  branches: Record<string, string | null>;
+  /** Branch atualmente apontada pelo HEAD (da árvore de trabalho atual). */
+  head: string;
+  /** Repositórios hospedados que existem na simulação, por URL. */
+  hosted: Record<string, RemoteRepo>;
+  /** URL do remoto "origin", se foi configurado (git remote add ou git clone). */
+  origin: string | null;
+  /** Última posição conhecida das branches do origin (origin/main...). */
+  tracking: Record<string, string | null>;
+  /** Branches locais que acompanham a de mesmo nome no origin (git push -u ou git clone). */
+  upstream: string[];
+  /** Pasta (árvore de trabalho) em que o terminal está. */
+  cwd: string;
+  /** As outras árvores de trabalho; a atual fica nos campos workingDir, index e head. */
+  worktrees: Worktree[];
 }
 
-export function emptyRepo(files: Snapshot = {}): RepoState {
-  return { initialized: false, workingDir: { ...files }, index: {}, commits: [] };
+export const MAIN_TREE = "projeto";
+
+export function emptyRepo(files: Snapshot = {}, hosted: Record<string, RemoteRepo> = {}): RepoState {
+  return {
+    initialized: false,
+    workingDir: { ...files },
+    index: {},
+    commits: [],
+    branches: {},
+    head: "main",
+    hosted,
+    origin: null,
+    tracking: {},
+    upstream: [],
+    cwd: MAIN_TREE,
+    worktrees: [],
+  };
+}
+
+/** Publica o histórico de um repositório numa URL (cenário: alguém já subiu o projeto). */
+export function hostRepo(url: string, source: RepoState): RemoteRepo {
+  return { url, commits: source.commits.map((c) => ({ ...c })), branches: { ...source.branches } };
+}
+
+/** Todos os commits alcançáveis a partir de `id`, seguindo os dois pais dos merges. */
+export function ancestors(commits: readonly Commit[], id: string | null): Set<string> {
+  const byId = new Map(commits.map((c) => [c.id, c] as const));
+  const seen = new Set<string>();
+  const stack = id ? [id] : [];
+  while (stack.length) {
+    const next = stack.pop()!;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    const commit = byId.get(next);
+    if (commit?.parentId) stack.push(commit.parentId);
+    if (commit?.mergeParentId) stack.push(commit.mergeParentId);
+  }
+  return seen;
+}
+
+/** Quem está com cada branch em uso: a árvore atual e as outras. */
+export function checkedOutAt(state: RepoState): Record<string, string> {
+  const at: Record<string, string> = { [state.head]: state.cwd };
+  for (const tree of state.worktrees) at[tree.branch] = tree.path;
+  return at;
+}
+
+export function headCommit(state: RepoState): Commit | null {
+  const id = state.branches[state.head];
+  return id ? state.commits.find((commit) => commit.id === id) ?? null : null;
 }
 
 export function headSnapshot(state: RepoState): Snapshot {
+  if (state.initialized) return headCommit(state)?.snapshot ?? {};
   return state.commits.at(-1)?.snapshot ?? {};
 }
 

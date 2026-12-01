@@ -105,7 +105,7 @@ export function Resumo({ state, dispatch }: { state: AppState; dispatch: (a: Act
         </section>
 
         <section className="flex min-w-0 flex-col gap-3 rounded-2xl bg-accent-tint p-6">
-          <span className="rm-eyebrow text-accent!">{done ? "Próximas versões" : "Próxima sessão"}</span>
+          <span className="rm-eyebrow text-accent!">{done ? "Tudo consolidado" : "Próxima sessão"}</span>
           {summary.next ? (
             <>
               <h2 className="m-0 font-display text-[28px] leading-8 font-[650]">{label(summary.next.conceptId)}</h2>
@@ -113,7 +113,7 @@ export function Resumo({ state, dispatch }: { state: AppState; dispatch: (a: Act
             </>
           ) : (
             <p className="m-0 text-[15px] leading-6">
-              Branch, merge, repositório remoto, GitFlow e git worktree chegam nas próximas versões do tutor.
+              Você consolidou todos os conceitos do tutor. Pratique qualquer um de novo pelo mapa ou recomece do zero.
             </p>
           )}
           <div className="flex flex-wrap gap-2.5 pt-1">

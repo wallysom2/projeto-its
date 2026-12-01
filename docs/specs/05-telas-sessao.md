@@ -15,8 +15,7 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 
 ## Contexto
 
-- Os protótipos usam "Branch" como exemplo; no MVP as telas mostram os 12 conceitos do
-  recorte (D-017).
+- Os protótipos usam "Branch" como exemplo; as telas mostram os 18 conceitos do grafo (D-033).
 - Não há persistência (briefing §7): recarregar a página começa do zero. "Nova sessão"
   mantém as pontuações enquanto a aba estiver aberta, para simular a sessão seguinte.
 
@@ -76,10 +75,14 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 - O botão "Fazer questionário" abre a atividade no chat; antes do clique, a questão fica
   fechada.
 - Depois que o estudante abre o questionário, ele continua visível ao corrigir uma resposta
-  e ao avançar para as próximas questões. Só fecha ao voltar ao mapa pelo Ramo ou ao iniciar
-  uma nova sessão.
-- Quando a pontuação do conceito atual chega a 80 ou mais após uma resposta correta, o
-  botão de avanço diz "Seguir para o próximo tópico" e inicia a próxima etapa recomendada.
+  e ao avançar para as próximas questões. O estudante pode fechá-lo no botão "Fechar
+  questionário" (abaixo do mapa) e reabri-lo depois, com a atividade guardada (D-031); ele
+  também fecha ao voltar ao mapa pelo Ramo, ao iniciar uma nova sessão ou ao trocar de conceito.
+- O relógio da sessão e o lembrete de pausa só funcionam com o pomodoro ativado (D-032).
+- Quando a pontuação do conceito atual chega a 80 ou mais, aparece na coluna esquerda,
+  abaixo do mapa, o botão "Seguir para o próximo conceito", que inicia a próxima etapa
+  recomendada (com o questionário fechado e um aviso de conceito concluído no chat). No
+  questionário, "Próxima questão" continua no mesmo conceito, para quem quer chegar a 100.
 - A mensagem oficial de ensino aparece como um cartão destacado com o fundo de destaque do
   Ramo dentro da conversa; as demais mensagens mantêm o estilo normal do chat.
 - Ao abrir o questionário, o chat mostra o enunciado. A barra de
@@ -93,9 +96,9 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
   commits se movem entre as áreas a cada comando (animação de 520 ms, desligada com
   `prefers-reduced-motion`).
 - Feedback: marca ✓ (correto), ~ (parcial) ou ! (erro), a mudança de pontuação no formato
-  "+10 · git add" e o texto de ajuda.
+  "+40 · git add" e o texto de ajuda.
 - Escada de dicas: "Dica curta", "Dica com um passo" e "Exemplo resolvido". Os degraus
-  fechados mostram só o nome. Ao lado, quanto um acerto vale agora (+15, +10 ou +5).
+  fechados mostram só o nome. Ao lado, quanto um acerto vale agora (+40, +25 ou +15).
 - Depois do acerto: "Próximo exercício" ou, no último exercício do bloco, "Voltar ao mapa".
 
 ### Revisão

@@ -146,7 +146,7 @@ primeiro `git add`.
 
 - Apresentação em passos (mini-lição com linha do tempo), câmera com zoom e palco isométrico:
   ficam para uma próxima spec.
-- Grafo de commits com branches.
+- Gestos de zoom e arraste no grafo de branches.
 
 ## Evidência de validação
 

@@ -6,7 +6,12 @@ import { type ConceptId, displayLabel, effectivePrerequisites, getConcept } from
 import { run } from "@/simulator/commands";
 import type { Action } from "../appState";
 import { GitAreas } from "../ramo/GitAreas";
+import { BranchGraph, graphIsInteresting } from "../stage/BranchGraph";
 import { planFor } from "../stage/stageModel";
+import { WorktreePanel } from "../stage/WorktreePanel";
+
+/** Conceitos em que o grafo de branches ajuda a ver o efeito do comando. */
+const GRAPH_CONCEPTS = new Set<ConceptId>(["branch", "git-merge", "gitflow", "sincronizacao-remoto", "git-worktree"]);
 
 /** Destaca as partes da sintaxe que o estudante troca (<arquivo>, <mensagem>). */
 function Syntax({ text }: { text: string }) {
@@ -82,6 +87,8 @@ function Demo({ conceptId }: { conceptId: ConceptId }) {
           label="Depois do comando"
         />
       </div>
+      <WorktreePanel repo={showAfter ? result.state : demo.before} />
+      {(GRAPH_CONCEPTS.has(conceptId) || graphIsInteresting(result.state)) && <BranchGraph repo={showAfter ? result.state : demo.before} />}
       <button type="button" className="rm-btn rm-btn--ghost self-start" onClick={setReplay}>
         Ver a animação de novo
       </button>

@@ -1,5 +1,7 @@
-import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion } from "@/tutor/session";
+import { useEffect } from "react";
+import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion, WALKTHROUGH_ATTEMPTS } from "@/tutor/session";
 import { CONCEPTS, displayLabel, getConcept } from "@/domain/concepts";
+import { MASTERY_THRESHOLD } from "@/domain/progress";
 import type { Activity } from "@/content/types";
 import { Feedback } from "../ramo/Feedback";
 import { ChoiceOptions } from "../ramo/ChoiceOptions";
@@ -8,8 +10,12 @@ import { TutorChat } from "../ramo/TutorChat";
 import { ConceptMap } from "../ramo/ConceptMap";
 import { MasteryMeter } from "../ramo/MasteryMeter";
 import { RepoStage } from "../stage/RepoStage";
+import { walkthroughFor } from "../walkthrough";
 import { focusFor } from "../stage/stageModel";
 import type { Action, AppState } from "../appState";
+
+/** Conceitos em que o grafo de branches ajuda a ver o efeito dos comandos. */
+const GRAPH_CONCEPTS = new Set<string>(["branch", "git-merge", "gitflow", "sincronizacao-remoto", "git-worktree"]);
 
 interface Props {
   state: AppState;
@@ -27,15 +33,19 @@ export function Pratica({ state, activity, dispatch }: Props) {
   const review = state.reviewDismissed ? null : reviewSuggestion(session);
   const now = () => Date.now();
 
+  // Pratica monta uma vez por conceito (key em TutorApp): ao entrar num conceito novo, volta
+  // ao topo da página para mostrar o mapa e o começo da conversa.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
   const nextOrSkip = progress.solved ? (
     <button type="button" className="rm-btn rm-btn--primary" onClick={() => dispatch({ type: "next" })}>
       {reviewing
         ? "Voltar à conversa"
-        : session.scores[concept.id] >= 80
-          ? "Seguir para o próximo tópico"
-          : isLastOfBlock(session)
-            ? "Continuar questionário"
-            : "Próxima questão"}
+        : session.scores[concept.id] < MASTERY_THRESHOLD && isLastOfBlock(session)
+          ? "Continuar questionário"
+          : "Próxima questão"}
     </button>
   ) : (
     <div className="flex flex-wrap gap-2">
@@ -101,7 +111,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
       <>
         <Terminal
           key={state.activityKey}
-          title={state.repo.initialized ? "~/projeto (main)" : "~/projeto"}
+          title={state.repo.initialized ? `~/${state.repo.cwd} (${state.repo.head})` : `~/${state.repo.cwd}`}
           lines={state.lines}
           history={state.commands.map((command) => command.input)}
           enabled={!progress.solved}
@@ -116,9 +126,29 @@ export function Pratica({ state, activity, dispatch }: Props) {
           caption={state.caption}
           stage={state.stage}
           focus={focusFor(activity.conceptId)}
+          showBranchGraph={GRAPH_CONCEPTS.has(activity.conceptId)}
         />
         {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
         {reviewOffer}
+        {!progress.solved && progress.attempts >= WALKTHROUGH_ATTEMPTS && (
+          <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3" aria-label="Caderno passo a passo">
+            <div className="flex flex-col gap-1">
+              <strong className="text-sm">Caderno passo a passo</strong>
+              <p className="m-0 text-sm leading-6 text-ink-muted">
+                Depois de {WALKTHROUGH_ATTEMPTS} tentativas, aqui está o caminho completo. Digite cada comando no terminal, na ordem, e
+                depois clique em Verificar atividade.
+              </p>
+            </div>
+            <ol className="m-0 flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-6">
+              {walkthroughFor(activity).map((step, index) => (
+                <li key={index}>
+                  <code className="rounded bg-surface-sunk px-1.5 py-0.5 font-mono text-[13px]">{step.command}</code>
+                  <span className="block text-ink-muted">{step.text}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         {nextOrSkip}
       </>
     );
@@ -144,16 +174,29 @@ export function Pratica({ state, activity, dispatch }: Props) {
           full={false}
           selected={state.selectedConcept}
           onSelect={(conceptId) => dispatch({ type: "selectConcept", conceptId })}
+          onRevisit={(conceptId) => dispatch({ type: "visitConcept", conceptId })}
         />
         <button
           type="button"
-          className="rm-btn rm-btn--primary w-full"
-          onClick={() => dispatch({ type: "openQuiz" })}
-          disabled={practiceStarted}
+          className={`rm-btn w-full ${practiceStarted ? "rm-btn--ghost" : "rm-btn--primary"}`}
+          onClick={() => dispatch({ type: practiceStarted ? "closeQuiz" : "openQuiz" })}
         >
-          {practiceStarted ? "Questionário aberto no chat" : "Fazer questionário"}
+          {practiceStarted ? "Fechar questionário" : "Fazer questionário"}
         </button>
-        {!practiceStarted && <p className="m-0 text-xs text-ink-muted">Abra o questionário quando se sentir pronto. Ele aparecerá na conversa.</p>}
+        <p className="m-0 text-xs text-ink-muted">
+          {practiceStarted
+            ? "Você pode fechar para voltar à conversa. A atividade fica guardada e volta quando você reabrir."
+            : "Abra o questionário quando se sentir pronto. Ele aparecerá na conversa."}
+        </p>
+        {session.scores[concept.id] >= MASTERY_THRESHOLD && (
+          <div className="flex flex-col gap-2 rounded-lg bg-accent-tint p-3">
+            <p className="m-0 text-xs">Você já consolidou {currentLabel} ({session.scores[concept.id]}/100).</p>
+            <button type="button" className="rm-btn rm-btn--primary text-sm" onClick={() => dispatch({ type: "advanceToNextConcept" })}>
+              Seguir para o próximo conceito
+            </button>
+            <p className="m-0 text-xs text-ink-muted">Ou continue respondendo para chegar a 100.</p>
+          </div>
+        )}
         <div className="border-t border-line pt-4">
           <MasteryMeter label={currentLabel} value={session.scores[concept.id]} />
           <p className="m-0 mt-2 text-xs text-ink-muted">
@@ -163,7 +206,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
       </aside>
       <div className="min-w-0">
         <TutorChat
-          key={`${activity.id}-${state.activityKey}`}
+          key={concept.id}
           context={{
             conceptId: concept.id,
             concept: currentLabel,
@@ -187,6 +230,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           hintWorth={correctValueNow(progress)}
           nextHint={activity.hints[progress.hintsUsed] ?? ""}
           practiceStarted={practiceStarted}
+          previousConcept={state.previousConcept}
           onHint={() => dispatch({ type: "hint", now: now() })}
         />
       </div>

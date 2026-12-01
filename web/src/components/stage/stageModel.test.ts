@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { replay, run } from "@/simulator/commands";
-import { emptyRepo } from "@/simulator/repo";
+import { replay, replayFrom, run } from "@/simulator/commands";
+import { emptyRepo, hostRepo, type RepoState } from "@/simulator/repo";
 import { diffRepo, failureFor, focusFor, planFor, stageStats, TERMINAL } from "./stageModel";
 
 const files = { "index.html": "<h1>", "style.css": "h1{}" };
@@ -127,5 +127,112 @@ describe("foco", () => {
     expect(focusFor("historico")).toBe("repo");
     expect(focusFor("diretorio-trabalho")).toBe("work");
     expect(focusFor("git-status")).toBeNull();
+  });
+});
+
+describe("remoto, merge e árvores de trabalho", () => {
+  const URL = "https://github.com/ramo/projeto.git";
+  const base = replay({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"');
+  const linked = replayFrom({ ...base, hosted: {} }, `git remote add origin ${URL}`, "git push -u origin main");
+  const step = (state: RepoState, cmd: string) => {
+    const result = run(state, cmd);
+    if (result.error) throw new Error(`${cmd} falhou`);
+    return { before: state, result, plan: planFor(cmd, result, state), changes: diffRepo(state, result.state) };
+  };
+
+  it("git remote add conecta o origin; git push -u envia os commits e anima local → remoto", () => {
+    const connected = step({ ...base, hosted: {} }, `git remote add origin ${URL}`);
+    expect(connected.changes).toEqual([{ sign: "+", text: `remoto origin conectado a ${URL}` }]);
+    expect(connected.plan.tags).toEqual([{ target: "col:remote", text: "origin conectado", tone: "ok" }]);
+
+    const pushed = step(connected.result.state, "git push -u origin main");
+    const id = base.branches.main!;
+    expect(pushed.plan.flights).toEqual([{ from: `repo:${id}`, to: `remote:${id}`, kind: "move" }]);
+    expect(pushed.plan.tags).toEqual([{ target: "col:remote", text: "origin/main atualizado", tone: "ok" }]);
+    expect(pushed.changes).toContainEqual({ sign: "+", text: `commit ${id} enviado ao origin` });
+    expect(pushed.changes).toContainEqual({ sign: "~", text: `origin/main atualizado para ${id}` });
+  });
+
+  it("git clone traz os commits do remoto para o repositório local", () => {
+    const start = { ...emptyRepo(), hosted: { [URL]: hostRepo(URL, base) } };
+    const { plan, changes, result } = step(start, `git clone ${URL}`);
+    const id = base.branches.main!;
+    expect(plan.flights).toEqual([{ from: `remote:${id}`, to: `repo:${id}`, kind: "move" }]);
+    expect(changes[0]).toEqual({ sign: "+", text: `repositório clonado de ${URL}` });
+    expect(changes).toContainEqual({ sign: "+", text: `commit ${id} "Primeira versão"` });
+    expect(result.state.origin).toBe(URL);
+  });
+
+  it("git pull traz commits novos (remote → repo): fast-forward e merge", () => {
+    const colleague = replayFrom(linked, "touch dela.md", "git add dela.md", 'git commit -m "Da colega"', "git push");
+    const behind: RepoState = { ...linked, hosted: colleague.hosted };
+    const ff = step(behind, "git pull");
+    const incoming = colleague.branches.main!;
+    expect(ff.plan.flights).toEqual([{ from: `remote:${incoming}`, to: `repo:${incoming}`, kind: "move" }]);
+    expect(ff.plan.tags).toEqual([{ target: "col:repo", text: "main avançou", tone: "ok" }]);
+    expect(ff.changes).toContainEqual({ sign: "~", text: `main avançou para ${incoming} (fast-forward)` });
+
+    const mine = replayFrom(behind, "touch meu.md", "git add meu.md", 'git commit -m "Meu"');
+    const merged = step(mine, "git pull");
+    const mergeId = merged.result.state.branches.main!;
+    expect(merged.plan.tags).toEqual([{ target: `repo:${mergeId}`, text: "commit de merge", tone: "ok" }]);
+    expect(merged.changes.some((c) => c.text.startsWith(`main recebeu o merge`))).toBe(true);
+  });
+
+  it("git merge: fast-forward move o ponteiro; --no-ff cria o commit de merge", () => {
+    const feature = replayFrom(base, "git switch -c feature/login", "touch login.md", "git add login.md", 'git commit -m "Login"', "git switch main");
+    const tip = feature.branches["feature/login"]!;
+    const ff = step(feature, "git merge feature/login");
+    expect(ff.plan.tags).toEqual([{ target: "col:repo", text: "main avançou", tone: "ok" }]);
+    expect(ff.changes).toContainEqual({ sign: "~", text: `main avançou para ${tip} (fast-forward)` });
+    const three = step(feature, "git merge --no-ff feature/login");
+    const id = three.result.state.branches.main!;
+    expect(three.plan.tags).toEqual([{ target: `repo:${id}`, text: "commit de merge", tone: "ok" }]);
+    expect(three.changes).toContainEqual({ sign: "~", text: `main recebeu o merge: o commit ${id} junta ${base.branches.main} e ${tip}` });
+  });
+
+  it("git branch -d mostra a branch saindo", () => {
+    const merged = replayFrom(base, "git switch -c x", "git switch main");
+    const { plan, changes } = step(merged, "git branch -d x");
+    expect(changes).toEqual([{ sign: "-", text: "branch x apagada" }]);
+    expect(plan.tags).toEqual([{ target: "col:repo", text: "x apagada", tone: "ok" }]);
+  });
+
+  it("worktree add cria a pasta, cd troca de pasta e remove a tira", () => {
+    const added = step(base, "git worktree add ../projeto-hotfix -b hotfix");
+    expect(added.changes).toContainEqual({ sign: "+", text: "pasta projeto-hotfix criada na branch hotfix" });
+    expect(added.plan.tags).toContainEqual({ target: "tree:projeto-hotfix", text: "pasta nova", tone: "ok" });
+    expect(added.plan.pulses).toContain("tree:projeto-hotfix");
+
+    const moved = step(added.result.state, "cd ../projeto-hotfix");
+    expect(moved.changes).toEqual([{ sign: "~", text: "pasta atual: projeto → projeto-hotfix (branch hotfix)" }]);
+    expect(moved.plan.tags).toEqual([{ target: "tree:projeto-hotfix", text: "você está aqui", tone: "ok" }]);
+
+    const back = step(moved.result.state, "cd ../projeto");
+    const removed = step(back.result.state, "git worktree remove ../projeto-hotfix");
+    expect(removed.changes).toEqual([{ sign: "-", text: "pasta projeto-hotfix removida" }]);
+
+    const list = step(added.result.state, "git worktree list");
+    expect(list.plan.flights.map((f) => f.to)).toEqual(["tree:projeto", "tree:projeto-hotfix"]);
+  });
+
+  it("falhas do remoto, do merge e das pastas viram X na área certa", () => {
+    const colleague = replayFrom(linked, "touch dela.md", "git add dela.md", 'git commit -m "Da colega"', "git push");
+    const mine = replayFrom({ ...linked, hosted: colleague.hosted }, "touch meu.md", "git add meu.md", 'git commit -m "Meu"');
+    const conflict = replayFrom(base, "git switch -c outra", "edit README.md", "git add README.md", 'git commit -m "A"', "git switch main", "edit README.md", "edit README.md", "git add README.md", 'git commit -m "B"');
+    const withTree = replayFrom(base, "git worktree add ../projeto-hotfix -b hotfix");
+    const cases: [string, RepoState, string, string][] = [
+      ["git push", mine, "remote", "push rejeitado"],
+      ["git push", base, "remote", "sem remoto"],
+      ["git push", { ...linked, upstream: [] }, "remote", "sem vínculo com o remoto"],
+      ["git clone https://x.com/y.git", emptyRepo(), "remote", "remoto não encontrado"],
+      ["git merge outra", conflict, "repo", "conflito no merge"],
+      ["git switch hotfix", withTree, "repo", "branch aberta em outra pasta"],
+    ];
+    for (const [cmd, state, area, label] of cases) {
+      const result = run(state, cmd);
+      expect(failureFor(result), cmd).toEqual({ area, label });
+      expect(planFor(cmd, result, state).flights).toEqual([{ from: TERMINAL, to: `col:${area}`, kind: "fail" }]);
+    }
   });
 });

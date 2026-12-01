@@ -28,6 +28,19 @@ interface Message {
   role: "user" | "model";
   text: string;
   local?: boolean;
+  /** Aviso de transição de conceito (não é "aula oficial" nem conversa). */
+  milestone?: boolean;
+}
+
+interface PreviousConcept {
+  conceptId: ConceptId;
+  score: number;
+}
+
+function milestoneMessage(previous: PreviousConcept, nextConceptId: ConceptId): string {
+  const previousLabel = displayLabel(getConcept(previous.conceptId));
+  const nextLabel = displayLabel(getConcept(nextConceptId));
+  return `Você concluiu **${previousLabel}** (${previous.score}/100). Agora vamos para **${nextLabel}**.`;
 }
 
 function lessonMessage(conceptId: ConceptId): string {
@@ -57,10 +70,60 @@ interface Props {
   practiceStarted: boolean;
   onHint: () => void;
   nextHint: string;
+  /** Preenchido só na transição para um conceito novo; mostra um aviso antes da aula guiada. */
+  previousConcept?: PreviousConcept | null;
 }
 
 function isReplyResult(value: unknown): value is { reply: string } {
   return typeof value === "object" && value !== null && "reply" in value && typeof value.reply === "string";
+}
+
+/** Exibe a formatação Markdown simples do modelo sem interpretar HTML. */
+function formatInline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-black/10 px-1 py-0.5 text-[0.92em]">{part.slice(1, -1)}</code>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    return part;
+  });
+}
+
+function FormattedText({ text }: { text: string }) {
+  return <>{text.split("\n").map((line, index) => <span key={index}>{index > 0 && <br />}{formatInline(line)}</span>)}</>;
+}
+
+function MessageBubble({ message }: { message: Message }) {
+  if (message.milestone) {
+    return (
+      <article
+        className="w-full max-w-[78ch] self-start rounded-2xl border border-success/30 bg-success-tint px-5 py-4"
+        role="status"
+      >
+        <span className="rm-eyebrow text-success!">Conceito concluído</span>
+        <p className="m-0 mt-2 text-[15px] leading-7 text-ink"><FormattedText text={message.text} /></p>
+      </article>
+    );
+  }
+  if (message.local) {
+    return (
+      <article
+        className="w-full max-w-[78ch] self-start rounded-2xl border border-accent/20 bg-accent-tint px-5 py-4 sm:px-6 sm:py-5"
+        aria-label="Aula oficial do tutor"
+      >
+        <span className="rm-eyebrow text-accent!">Aula guiada · conteúdo oficial</span>
+        <p className="m-0 mt-3 whitespace-pre-wrap text-[15px] leading-7 text-ink"><FormattedText text={message.text} /></p>
+      </article>
+    );
+  }
+  return (
+    <p
+      className={`m-0 max-w-[78ch] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-6 ${
+        message.role === "user" ? "self-end bg-accent text-white" : "self-start bg-surface-sunk"
+      }`}
+    >
+      <FormattedText text={message.text} />
+    </p>
+  );
 }
 
 async function requestTutor(
@@ -101,6 +164,7 @@ export function TutorChat({
   practiceStarted,
   onHint,
   nextHint,
+  previousConcept,
 }: Props) {
   const [reviewConceptId, setReviewConceptId] = useState<ConceptId | null>(null);
   const lessonConceptId = practiceStarted ? context.conceptId : reviewConceptId ?? context.conceptId;
@@ -109,16 +173,37 @@ export function TutorChat({
     lessonConceptId,
     concept: topics.find((topic) => topic.id === lessonConceptId)?.label ?? context.concept,
   };
-  const [messages, setMessages] = useState<Message[]>([
-    { role: "model", text: lessonMessage(context.conceptId), local: true },
-  ]);
+  const [messages, setMessages] = useState<Message[]>(() => {
+    const lesson: Message = { role: "model", text: lessonMessage(context.conceptId), local: true };
+    if (!previousConcept) return [lesson];
+    const milestone: Message = { role: "model", text: milestoneMessage(previousConcept, context.conceptId), milestone: true };
+    return [milestone, lesson];
+  });
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const remaining = MAX_MESSAGE_LENGTH - input.length;
+  // Ponto da conversa em que o questionário foi aberto: mensagens anteriores ficam acima
+  // do cartão da atividade e mensagens novas abaixo, preservando a ordem cronológica do chat.
+  // Quando a tela já monta com o questionário aberto (ex.: atalho de dev), a mensagem da aula
+  // inicial (única no array nesse momento) continua acima do cartão.
+  const [quizAnchor, setQuizAnchor] = useState<number | null>(() => (practiceStarted ? 1 : null));
+  const [wasPracticeStarted, setWasPracticeStarted] = useState(practiceStarted);
+  if (practiceStarted !== wasPracticeStarted) {
+    setWasPracticeStarted(practiceStarted);
+    // Ao reabrir, o cartão da atividade entra no fim da conversa atual.
+    setQuizAnchor(practiceStarted ? messages.length : null);
+  }
 
+  // Só rola até a última mensagem quando algo novo chega; ao montar (ex.: troca de conceito),
+  // a conversa fica no topo para mostrar o aviso de conceito concluído e o começo da aula.
+  const skipFirstScroll = useRef(true);
   useEffect(() => {
+    if (skipFirstScroll.current) {
+      skipFirstScroll.current = false;
+      return;
+    }
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, loading, practiceStarted]);
 
@@ -187,33 +272,9 @@ export function TutorChat({
           aria-live="polite"
           aria-label="Conversa com o tutor"
         >
-          {messages.map((message, index) =>
-            message.local ? (
-              <article
-                key={`${index}-${message.role}`}
-                className="w-full max-w-[78ch] self-start rounded-2xl border border-accent/20 bg-accent-tint px-5 py-4 sm:px-6 sm:py-5"
-                aria-label="Aula oficial do tutor"
-              >
-                <span className="rm-eyebrow text-accent!">Aula guiada · conteúdo oficial</span>
-                <p className="m-0 mt-3 whitespace-pre-wrap text-[15px] leading-7 text-ink">{message.text}</p>
-              </article>
-            ) : (
-              <p
-                key={`${index}-${message.role}`}
-                className={`m-0 max-w-[78ch] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-6 ${
-                  message.role === "user" ? "self-end bg-accent text-white" : "self-start bg-surface-sunk"
-                }`}
-              >
-                {message.text}
-              </p>
-            ),
-          )}
-          {loading && <p className="m-0 self-start text-sm text-ink-muted" role="status">O tutor está pensando…</p>}
-          {error && (
-            <div className="flex flex-wrap items-center gap-2 self-start rounded-xl bg-warning-tint px-4 py-3 text-sm" role="alert">
-              <span>{error}</span>
-            </div>
-          )}
+          {(quizAnchor === null ? messages : messages.slice(0, quizAnchor)).map((message, index) => (
+            <MessageBubble key={`${index}-${message.role}`} message={message} />
+          ))}
 
           {!practiceStarted && messages.some((message) => message.role === "model") && (
             <div className="flex flex-col items-start gap-2 self-start">
@@ -232,6 +293,16 @@ export function TutorChat({
               {activityContent}
               {!hintsRemaining && <p className="m-0 text-xs text-ink-muted">As dicas desta atividade já foram usadas.</p>}
             </article>
+          )}
+
+          {quizAnchor !== null &&
+            messages.slice(quizAnchor).map((message, index) => <MessageBubble key={`after-${index}-${message.role}`} message={message} />)}
+
+          {loading && <p className="m-0 self-start text-sm text-ink-muted" role="status">O tutor está pensando…</p>}
+          {error && (
+            <div className="flex flex-wrap items-center gap-2 self-start rounded-xl bg-warning-tint px-4 py-3 text-sm" role="alert">
+              <span>{error}</span>
+            </div>
           )}
           <div ref={endRef} />
         </div>

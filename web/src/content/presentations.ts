@@ -1,6 +1,6 @@
 // Apresentação de cada conceito do MVP (spec 05, tela "Apresentação do conceito").
 import type { ConceptId } from "@/domain/concepts";
-import { replay } from "@/simulator/commands";
+import { replay, replayFrom } from "@/simulator/commands";
 import type { RepoState } from "@/simulator/repo";
 
 export interface Presentation {
@@ -116,14 +116,14 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
     reflect: "Em uma frase: como o histórico ajuda a descobrir quando um problema começou?",
   },
   "git-init-clone": {
-    headline: "git init cria o repositório",
-    syntax: "git init",
+    headline: "git init cria o repositório; git clone copia um que já existe",
+    syntax: "git init · git clone <url>",
     summary:
-      "Transforma a pasta atual num repositório Git, criando a pasta .git. Os arquivos que já estavam ali continuam não rastreados.",
+      "git init transforma a pasta atual num repositório Git, criando a pasta .git. git clone copia um repositório do remoto, com todo o histórico, e já o deixa ligado ao origin.",
     changes: "A pasta vira um repositório: surge a .git",
     unchanged: "Os arquivos: nenhum entra no histórico sozinho",
     demo: { before: replay({ "index.html": "<h1>Loja</h1>", "style.css": "h1 { color: teal; }" }), command: "git init" },
-    reflect: "Em uma frase: por que os arquivos continuam não rastreados depois do git init?",
+    reflect: "Em uma frase: quando você usaria git clone em vez de git init?",
   },
   "git-status": {
     headline: "git status mostra onde cada arquivo está",
@@ -168,6 +168,110 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       command: 'git commit -m "Adiciona app.js"',
     },
     reflect: "Em uma frase: por que teste.js não entrou no commit?",
+  },
+  branch: {
+    headline: "Uma branch é um ponteiro para um commit",
+    syntax: "git branch <nome> · git switch <nome> · git switch -c <nome>",
+    summary: "Uma branch cria uma linha de trabalho sem copiar o projeto. Commits novos avançam apenas o ponteiro da branch ativa.",
+    changes: "O grafo mostra novos nomes apontando para commits e o HEAD na branch atual",
+    unchanged: "Os commits já existentes e as outras branches",
+    demo: {
+      before: replay({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"'),
+      command: "git branch feature/login",
+    },
+    reflect: "Em uma frase: quando você cria uma branch, o que muda no histórico?",
+  },
+  "repositorio-remoto": {
+    headline: "O remoto é uma cópia do projeto em outro lugar",
+    summary:
+      "Um repositório remoto fica hospedado fora do seu computador, como no GitHub, e é acessado por uma URL. O nome padrão dele é origin.",
+    changes: "Nada no seu repositório local: o remoto só aparece quando você envia ou traz commits",
+    unchanged: "Seus arquivos, a staging area e o histórico local",
+    example: {
+      kind: "code",
+      content:
+        "https://github.com/ramo/projeto.git   ← endereço do remoto\norigin                                ← nome que o Git dá a ele\n\nSeu computador: repositório local\nGitHub: repositório remoto (origin)",
+    },
+    reflect: "Em uma frase: por que o remoto não substitui o repositório local?",
+  },
+  "git-merge": {
+    headline: "git merge junta o trabalho de duas branches",
+    syntax: "git merge <branch>",
+    summary:
+      "Traz os commits da outra branch para a branch atual. Se as duas andaram, nasce um commit de merge com dois pais.",
+    changes: "A branch atual recebe os commits da outra e, se preciso, um commit de merge",
+    unchanged: "A outra branch: ela continua onde estava",
+    demo: {
+      before: replay(
+        { "README.md": "# Projeto" },
+        "git init",
+        "git add .",
+        'git commit -m "Primeira versão"',
+        "git switch -c feature/login",
+        "touch login.md",
+        "git add login.md",
+        'git commit -m "Adiciona login"',
+        "git switch main",
+        "touch notas.md",
+        "git add notas.md",
+        'git commit -m "Adiciona notas"',
+      ),
+      command: "git merge feature/login",
+    },
+    reflect: "Em uma frase: o que muda na branch atual e o que continua igual na outra depois do merge?",
+  },
+  gitflow: {
+    headline: "O GitFlow dá um papel a cada branch",
+    syntax: "git switch -c feature/<nome> · git merge --no-ff feature/<nome>",
+    summary:
+      "main guarda o que foi entregue, develop reúne o trabalho em andamento e cada funcionalidade nasce numa feature/* a partir de develop. Ao terminar, a feature volta para develop com merge --no-ff, e release/* e hotfix/* fecham em main.",
+    changes: "A feature volta para develop num commit de merge, que registra a funcionalidade",
+    unchanged: "main: ela só recebe o que já foi testado",
+    demo: {
+      before: replay(
+        { "README.md": "# Projeto" },
+        "git init",
+        "git add .",
+        'git commit -m "Primeira versão"',
+        "git switch -c develop",
+        "git switch -c feature/login",
+        "touch login.md",
+        "git add login.md",
+        'git commit -m "Adiciona login"',
+        "git switch develop",
+      ),
+      command: "git merge --no-ff feature/login",
+    },
+    reflect: "Em uma frase: por que o GitFlow usa merge --no-ff ao encerrar uma feature?",
+  },
+  "sincronizacao-remoto": {
+    headline: "push envia, pull traz",
+    syntax: "git push -u origin <branch> · git pull",
+    summary:
+      "git push envia seus commits para o remoto e git pull traz os commits novos de lá. Se o remoto andou, faça o pull antes de enviar.",
+    changes: "O remoto recebe seus commits (push) ou o seu repositório recebe os de lá (pull)",
+    unchanged: "Seus arquivos e a staging area, que só mudam se o pull trouxer algo novo",
+    demo: {
+      before: replayFrom(
+        replay({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"'),
+        "git remote add origin https://github.com/ramo/projeto.git",
+      ),
+      command: "git push -u origin main",
+    },
+    reflect: "Em uma frase: por que o push é recusado quando o remoto tem commits que você não tem?",
+  },
+  "git-worktree": {
+    headline: "Uma pasta a mais para outra branch",
+    syntax: "git worktree add -b <branch> <pasta>",
+    summary:
+      "Abre outra pasta de trabalho ligada ao mesmo repositório, com uma branch própria. O histórico é compartilhado, então não é preciso clonar de novo.",
+    changes: "Surge uma nova pasta de trabalho com a branch nova aberta nela",
+    unchanged: "A pasta e a branch em que você estava, com tudo o que estava fazendo",
+    demo: {
+      before: replay({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"'),
+      command: "git worktree add ../projeto-hotfix -b hotfix",
+    },
+    reflect: "Em uma frase: em que situação uma worktree ajuda mais do que trocar de branch?",
   },
 };
 

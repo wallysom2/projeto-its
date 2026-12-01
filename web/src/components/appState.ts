@@ -1,7 +1,8 @@
 // Estado das telas da sessão (spec 05). Reducer puro: o horário vem nas ações.
 import type { CommandEntry } from "@/content/types";
-import type { ConceptId } from "@/domain/concepts";
+import { allPrerequisites, CONCEPTS, type ConceptId } from "@/domain/concepts";
 import type { EvidenceRecord } from "@/domain/studentModel";
+import { initialScores, MASTERY_THRESHOLD, updateUnlocked } from "@/domain/progress";
 import { type Effect, run } from "@/simulator/commands";
 import { emptyRepo, type RepoState } from "@/simulator/repo";
 import { type Evaluation, evaluateChoice, evaluateTerminal } from "@/tutor/evaluate";
@@ -20,6 +21,7 @@ import {
   skip,
   startBlock,
   startBlockForConcept,
+  startReviewBlockForConcept,
   submit,
 } from "@/tutor/session";
 import { type Caption, captionFor } from "./captions";
@@ -36,6 +38,12 @@ interface TerminalUi {
   caption: Caption | null;
   /** Palco animado do último comando (spec 06). */
   stage: { plan: StagePlan; changes: Change[] } | null;
+}
+
+/** Conceito recém-concluído, para mostrar um aviso de transição no início do chat do próximo. */
+export interface PreviousConcept {
+  conceptId: ConceptId;
+  score: number;
 }
 
 export interface AppState extends TerminalUi {
@@ -62,15 +70,25 @@ export interface AppState extends TerminalUi {
   /** Mantém o questionário visível no chat ao avançar entre questões. */
   quizOpen: boolean;
   timeNoticeDismissed: boolean;
+  /** O estudante pode desligar o pomodoro (relógio e lembrete de pausa); vem ligado por padrão. */
+  pomodoroEnabled: boolean;
+  /** Tempo de sessão já acumulado, em ms, só enquanto o pomodoro esteve ligado. */
+  clockMs: number;
+  /** Quando o relógio voltou a correr; null enquanto está parado (pomodoro desligado). */
+  clockSince: number | null;
+  /** Preenchido só na transição para um conceito novo (mostra um aviso no chat). */
+  previousConcept: PreviousConcept | null;
 }
 
 export type Action =
   | { type: "startClock"; now: number }
+  | { type: "loadTerminalDemo"; conceptId: "git-init-clone" | "git-add" | "branch"; now: number }
   | { type: "begin" }
   | { type: "openDiagnostic" }
   | { type: "answerDiagnostic"; questionId: string; optionId: string }
   | { type: "submitDiagnostic"; now: number }
   | { type: "openQuiz" }
+  | { type: "closeQuiz" }
   | { type: "teachConcept"; conceptId: ConceptId }
   | { type: "practice" }
   | { type: "showPresentation" }
@@ -89,7 +107,12 @@ export type Action =
   | { type: "restart"; now: number }
   | { type: "selectConcept"; conceptId: ConceptId }
   | { type: "toggleFullMap" }
-  | { type: "dismissTimeNotice" };
+  | { type: "dismissTimeNotice" }
+  | { type: "visitConcept"; conceptId: ConceptId }
+  | { type: "advanceToNextConcept" }
+  | { type: "togglePomodoro"; now: number }
+  | { type: "devJumpTo"; conceptId: ConceptId; now: number }
+  | { type: "devAutoSolve"; now: number };
 
 const WELCOME = "Digite os comandos da tarefa. help mostra os comandos; ↑ repete o anterior.";
 
@@ -115,6 +138,7 @@ function withActivity(state: AppState, session: Session, screen: Screen): AppSta
     evaluation: null,
     lastRecord: null,
     reviewDismissed: false,
+    previousConcept: null,
   };
 }
 
@@ -143,6 +167,10 @@ export function initialAppState(now = 0): AppState {
     diagnosticAnswers: {},
     quizOpen: false,
     timeNoticeDismissed: false,
+    pomodoroEnabled: true,
+    clockMs: 0,
+    clockSince: now > 0 ? now : null,
+    previousConcept: null,
   };
 }
 
@@ -150,6 +178,17 @@ function startTutorSession(state: AppState, session: Session): AppState {
   const started = startBlock(session);
   if (!started.block) return withActivity(state, started, "resumo");
   return withActivity(state, markPresented(started, started.block.conceptId), "pratica");
+}
+
+/**
+ * Conceito já consolidado (80+): "próxima questão" continua no mesmo conceito, para quem quer
+ * chegar a 100. Trocar de conceito é uma escolha explícita no botão abaixo do mapa.
+ */
+function continueMastered(state: AppState, session: Session): AppState | null {
+  const { block } = session;
+  if (!block || isReviewing(session) || session.scores[block.conceptId] < MASTERY_THRESHOLD) return null;
+  const started = startReviewBlockForConcept(session, block.conceptId);
+  return started.current ? withActivity(state, started, "pratica") : null;
 }
 
 /** Depois de um acerto ou pulo: próximo exercício, volta do exercício pausado ou fim do bloco. */
@@ -171,7 +210,19 @@ function afterActivity(state: AppState, session: Session, wasReviewing: boolean)
     };
   }
   if (!session.current) {
-    return startTutorSession(state, session);
+    // Bloco terminou: se o próximo passo for um conceito diferente, fecha o questionário e
+    // avisa no chat qual conceito foi concluído (em vez de só trocar de assunto em silêncio).
+    const previousConceptId = state.session.block?.conceptId;
+    const started = startTutorSession(state, session);
+    if (previousConceptId && started.session.block?.conceptId !== previousConceptId) {
+      return {
+        ...started,
+        quizOpen: false,
+        selectedConcept: null,
+        previousConcept: { conceptId: previousConceptId, score: session.scores[previousConceptId] },
+      };
+    }
+    return started;
   }
   return withActivity(state, session, "pratica");
 }
@@ -184,7 +235,29 @@ export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "startClock":
       if (session.startedAt !== 0) return state;
-      return { ...state, session: { ...session, startedAt: action.now } };
+      return { ...state, session: { ...session, startedAt: action.now }, clockSince: state.pomodoroEnabled ? action.now : null };
+
+    case "loadTerminalDemo": {
+      if (process.env.NODE_ENV !== "development") return state;
+      const currentId: ConceptId = action.conceptId;
+      const currentIndex = CONCEPTS.findIndex((concept) => concept.id === currentId);
+      const completed = CONCEPTS.slice(0, currentIndex).filter((concept) => concept.inMvp);
+      const scores = initialScores();
+      for (const concept of completed) scores[concept.id] = 85;
+      scores[currentId] = 65;
+      const unlocked = updateUnlocked(scores, new Set());
+      const demoSession: Session = {
+        ...createSession(action.now),
+        scores,
+        unlocked,
+        startScores: { ...scores },
+        startUnlocked: new Set(unlocked),
+        presented: new Set(completed.map((concept) => concept.id)),
+      };
+      const started = startBlockForConcept(demoSession, currentId);
+      if (!started.current || !started.block) return state;
+      return withActivity({ ...state, quizOpen: true }, markPresented(started, currentId), "pratica");
+    }
 
     case "begin": {
       if (state.screen !== "inicio") return state;
@@ -211,6 +284,11 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "openQuiz":
       return state.screen === "pratica" ? { ...state, quizOpen: true } : state;
+
+    // Autorregulação: o estudante escolhe quando abrir e quando fechar o questionário. A
+    // atividade em andamento (tentativas, dicas, terminal) é guardada e volta ao reabrir.
+    case "closeQuiz":
+      return state.screen === "pratica" ? { ...state, quizOpen: false } : state;
 
     case "teachConcept": {
       if (state.screen !== "pratica" || !session.unlocked.has(action.conceptId)) return state;
@@ -278,11 +356,13 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "next":
       if (!solved) return state;
-      return afterActivity(state, advance(session), isReviewing(session));
+      return continueMastered(state, session) ?? afterActivity(state, advance(session), isReviewing(session));
 
-    case "skip":
+    case "skip": {
       if (!activity || solved) return state;
-      return afterActivity(state, skip(session, action.now), isReviewing(session));
+      const skipped = { ...session, skipped: [...session.skipped, { activityId: activity.id, at: action.now }] };
+      return continueMastered(state, skipped) ?? afterActivity(state, skip(session, action.now), isReviewing(session));
+    }
 
     case "resetTerminal": {
       if (activity?.kind !== "terminal" || solved) return state;
@@ -323,6 +403,8 @@ export function reducer(state: AppState, action: Action): AppState {
         paused: null,
         quizOpen: false,
         timeNoticeDismissed: false,
+        clockMs: 0,
+        clockSince: state.pomodoroEnabled ? action.now : null,
       };
 
     case "restart":
@@ -336,5 +418,50 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "dismissTimeNotice":
       return { ...state, timeNoticeDismissed: true };
+
+    case "visitConcept": {
+      const started = startReviewBlockForConcept(session, action.conceptId);
+      if (!started.current || !started.block) return state;
+      return { ...withActivity(state, markPresented(started, action.conceptId), "pratica"), selectedConcept: null, quizOpen: false };
+    }
+
+    /** O estudante já consolidou o conceito atual (80+) e escolhe seguir, sem esperar o bloco terminar. */
+    case "advanceToNextConcept": {
+      if (state.screen !== "pratica" || !session.block || session.scores[session.block.conceptId] < MASTERY_THRESHOLD) return state;
+      const previousConceptId = session.block.conceptId;
+      const cleared = { ...session, block: null, current: null, resume: null };
+      return {
+        ...startTutorSession(state, cleared),
+        quizOpen: false,
+        selectedConcept: null,
+        previousConcept: { conceptId: previousConceptId, score: session.scores[previousConceptId] },
+      };
+    }
+
+    case "togglePomodoro": {
+      // O tempo só conta com o pomodoro ligado: ao desligar, o relógio para; ao religar,
+      // começa um ciclo novo, do zero.
+      if (state.pomodoroEnabled) return { ...state, pomodoroEnabled: false, clockMs: 0, clockSince: null };
+      return { ...state, pomodoroEnabled: true, clockMs: 0, clockSince: action.now, timeNoticeDismissed: false };
+    }
+
+    case "devJumpTo": {
+      if (process.env.NODE_ENV !== "development") return state;
+      const scores = { ...session.scores };
+      for (const id of allPrerequisites(action.conceptId)) scores[id] = Math.max(scores[id], 85);
+      const unlocked = updateUnlocked(scores, session.unlocked);
+      const devSession: Session = { ...session, scores, unlocked };
+      const started = startReviewBlockForConcept(devSession, action.conceptId);
+      if (!started.current || !started.block) return state;
+      return { ...withActivity(state, markPresented(started, action.conceptId), "pratica"), selectedConcept: null, quizOpen: true };
+    }
+
+    case "devAutoSolve": {
+      if (process.env.NODE_ENV !== "development") return state;
+      if (!activity || solved) return state;
+      const evaluation: Evaluation = { outcome: "correct", checks: [], feedback: "Resolvido automaticamente (modo dev)." };
+      const result = submit(session, "correct", action.now);
+      return { ...state, session: result.session, evaluation, lastRecord: result.record };
+    }
   }
 }

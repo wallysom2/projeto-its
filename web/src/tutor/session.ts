@@ -8,6 +8,7 @@ import { conceptState, initialScores, MASTERY_THRESHOLD, type Scores, updateUnlo
 import {
   applyEvent,
   correctEvent,
+  EVENT_DELTA,
   type EvidenceEvent,
   type EvidenceRecord,
   errorEvent,
@@ -18,6 +19,8 @@ export const MAX_HINTS = 3;
 export const BLOCK_SIZE = 3;
 export const ERRORS_BEFORE_REVIEW = 3;
 export const SESSION_MINUTES = 25;
+/** Verificações sem acerto numa tarefa de terminal para liberar o caderno passo a passo (D-030). */
+export const WALKTHROUGH_ATTEMPTS = 5;
 
 export interface ActivityProgress {
   activityId: string;
@@ -173,6 +176,21 @@ export function startBlockForConcept(session: Session, conceptId: ConceptId): Se
   };
 }
 
+/**
+ * Começa um bloco de revisão voluntária num conceito já liberado, mesmo que já esteja
+ * consolidado (80+). Usado quando o estudante escolhe revisitar um conceito pelo mapa.
+ */
+export function startReviewBlockForConcept(session: Session, conceptId: ConceptId): Session {
+  const state = conceptState(conceptId, session.scores, session.unlocked);
+  if (state === "bloqueado" || state === "em-breve") return session;
+  return {
+    ...session,
+    block: { conceptId, exercise: 1, size: BLOCK_SIZE },
+    current: startActivity(pickActivity(session, conceptId), normalReason(session, conceptId)),
+    resume: null,
+  };
+}
+
 export function markPresented(session: Session, conceptId: ConceptId): Session {
   if (session.presented.has(conceptId)) return session;
   return { ...session, presented: new Set(session.presented).add(conceptId) };
@@ -217,9 +235,7 @@ export function eventFor(progress: ActivityProgress, outcome: Outcome): Evidence
 }
 
 export function correctValueNow(progress: ActivityProgress): number {
-  return { correct_no_hint: 15, correct_one_hint: 10, correct_many_hints: 5 }[
-    correctEvent(progress.hintsUsed) as "correct_no_hint" | "correct_one_hint" | "correct_many_hints"
-  ];
+  return EVENT_DELTA[correctEvent(progress.hintsUsed)];
 }
 
 export interface SubmitResult {

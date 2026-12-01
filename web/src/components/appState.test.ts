@@ -42,6 +42,7 @@ const BASE_DONE = {
   git: 90,
   "repositorio-git": 90,
   "repositorio-local": 90,
+  "repositorio-remoto": 90,
   "diretorio-trabalho": 90,
 } as const;
 
@@ -80,12 +81,34 @@ describe("telas da sessão (spec 05)", () => {
     let s = apply(initialAppState(1), { type: "begin" }, { type: "practice" });
     for (let i = 1; i <= BLOCK_SIZE; i++) {
       expect(s.session.block!.exercise).toBe(i);
+      // com dica aberta (correct_one_hint, +25), a pontuação só chega a 75 no fim do
+      // bloco, então ele termina pelos 3 exercícios, não por já ter atingido 80 (D-028)
+      s = apply(s, { type: "hint", now: 0 });
       s = apply(answerRight(s), { type: "next" });
     }
     expect(s.screen).toBe("pratica");
-    expect(s.session.scores.versionamento).toBe(45);
+    expect(s.session.scores.versionamento).toBe(75);
     expect(s.session.block).toMatchObject({ conceptId: "versionamento", exercise: 1 });
     expect(s.session.current).not.toBeNull();
+  });
+
+  it("com 80+, próxima questão continua no mesmo conceito; só o botão do mapa troca de conceito", () => {
+    let s = apply(initialAppState(1), { type: "begin" }, { type: "openQuiz" });
+    s = apply(answerRight(s), { type: "next" });
+    s = apply(answerRight(s), { type: "next" }); // 40 + 40 = 80
+    expect(s.session.scores.versionamento).toBe(80);
+    expect(s.session.block).toMatchObject({ conceptId: "versionamento" });
+    expect(s.quizOpen).toBe(true);
+    expect(s.previousConcept).toBeNull();
+
+    s = apply(answerRight(s), { type: "next" });
+    expect(s.session.scores.versionamento).toBe(100);
+    expect(s.session.block).toMatchObject({ conceptId: "versionamento" });
+
+    s = apply(s, { type: "advanceToNextConcept" });
+    expect(s.session.block).toMatchObject({ conceptId: "git" });
+    expect(s.quizOpen).toBe(false);
+    expect(s.previousConcept).toEqual({ conceptId: "versionamento", score: 100 });
   });
 
   it("revisão após 3 erros e volta ao mesmo exercício com o terminal como estava", () => {
@@ -172,10 +195,10 @@ describe("telas da sessão (spec 05)", () => {
     const map = apply(s, { type: "backToMap" });
     expect(map.screen).toBe("inicio");
     expect(map.session.block).toBeNull();
-    expect(map.session.scores.versionamento).toBe(15);
+    expect(map.session.scores.versionamento).toBe(40);
     const next = apply(s, { type: "newSession", now: 9000 });
     expect(next.session.startedAt).toBe(9000);
-    expect(next.session.startScores.versionamento).toBe(15);
+    expect(next.session.startScores.versionamento).toBe(40);
   });
 
   it("MVP concluído: começar leva ao resumo", () => {
@@ -255,5 +278,33 @@ describe("layout do mapa", () => {
     expect(GRAPH_LAYOUT.nodes.get("git-add")!.mono).toBe(true);
     expect(GRAPH_LAYOUT.nodes.get("commit")!.mono).toBe(false);
     expect(GRAPH_LAYOUT.nodes.get("historico")!.label).toBe("Histórico");
+  });
+});
+
+describe("autorregulação e relógio (D-031)", () => {
+  it("o estudante abre e fecha o questionário, e a atividade fica guardada", () => {
+    let s = apply(initialAppState(1), { type: "begin" }, { type: "openQuiz" });
+    const activityId = s.session.current!.activityId;
+    s = apply(s, { type: "closeQuiz" });
+    expect(s.quizOpen).toBe(false);
+    expect(s.session.current!.activityId).toBe(activityId);
+    s = apply(s, { type: "openQuiz" });
+    expect(s.quizOpen).toBe(true);
+    expect(s.session.current!.activityId).toBe(activityId);
+  });
+
+  it("com o pomodoro desligado o tempo não conta e, ao religar, recomeça do zero", () => {
+    const min = 60_000;
+    let s = apply(initialAppState(0), { type: "startClock", now: 1000 });
+    s = apply(s, { type: "dismissTimeNotice" });
+    s = apply(s, { type: "togglePomodoro", now: 1000 + 10 * min }); // desliga após 10 min
+    expect(s.pomodoroEnabled).toBe(false);
+    expect(s.clockMs).toBe(0);
+    expect(s.clockSince).toBeNull();
+    s = apply(s, { type: "togglePomodoro", now: 1000 + 40 * min }); // religa depois de 30 min
+    expect(s.pomodoroEnabled).toBe(true);
+    expect(s.clockMs).toBe(0);
+    expect(s.clockSince).toBe(1000 + 40 * min);
+    expect(s.timeNoticeDismissed).toBe(false);
   });
 });

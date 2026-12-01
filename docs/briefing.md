@@ -283,14 +283,19 @@ Cada conceito começa com pontuação **0** e permanece no intervalo de 0 a 100:
 
 | Evento observado | Alteração |
 |---|---:|
-| Resposta correta sem dica | +15 |
-| Resposta correta após uma dica | +10 |
-| Resposta correta após duas ou mais dicas | +5 |
-| Resposta parcialmente correta | +5 |
-| Erro após tentativa sem dica | -5 |
-| Erro após dica ou tentativa adicional | -2 |
+| Resposta correta sem dica | +40 |
+| Resposta correta após uma dica | +25 |
+| Resposta correta após duas ou mais dicas | +15 |
+| Resposta parcialmente correta | +15 |
+| Erro após tentativa sem dica | -10 |
+| Erro após dica ou tentativa adicional | -5 |
 | Pedido de explicação ou nova tentativa | 0 |
 | Limite mínimo e máximo | 0 a 100 |
+
+Os valores foram revistos (D-028): como cada conceito do MVP tem só 2 ou 3 atividades
+distintas (D-018), acertar sem dica todas as atividades disponíveis já deve alcançar o
+limiar de domínio (80), sem depender de repetir as mesmas poucas perguntas em um segundo
+bloco inteiro.
 
 Um conceito com pontuação abaixo de 50 será considerado **não pronto** para liberar
 conteúdos dependentes. Entre 50 e 79, estará **em desenvolvimento**. A partir de 80,
@@ -575,7 +580,7 @@ O briefing estará pronto para virar especificação quando:
 | D-014 | Usar pontuação contínua de 0 a 100 por conceito, com avanço a partir de 80 e pré-requisitos a partir de 70 | Representar domínio de forma quantitativa, explicável e adaptativa | Confirmada |
 | D-015 | Usar cognitivismo, construtivismo e sociointeracionismo como bases teóricas principais | Relacionar carga cognitiva, prática ativa e dicas graduais a funcionalidades do ITS | Confirmada |
 | D-016 | Implementar o MVP em Next.js + TypeScript, executado inteiramente no navegador | Facilitar a construção do simulador e das visualizações e deixar aberto o caminho para um backend futuro, sem banco nem login no 1º ciclo | Confirmada |
-| D-017 | Limitar o MVP a 12 dos 18 conceitos (níveis 0–2 do fluxo local) e ensinar só `git init` no conceito "`git init` e `git clone`" | Validar o ciclo completo do tutor com escopo pequeno. Divergência: o conceito depende de "Repositório remoto", que fica fora do MVP; `git clone` entra quando o remoto entrar | Confirmada |
+| D-017 | Limitar o MVP a 13 dos 18 conceitos (fluxo local dos níveis 0–2, incluindo Branch) e ensinar só `git init` no conceito "`git init` e `git clone`" | Validar o ciclo completo do tutor e incluir a prática visual de branches. Divergência: o conceito depende de "Repositório remoto", que fica fora do MVP; `git clone` entra quando o remoto entrar | Substituída por D-033 |
 | D-018 | Usar múltipla escolha nos conceitos introdutórios e digitação livre de comandos nos conceitos de comando | Reduzir a carga cognitiva no início e manter a prática ativa (construtivismo) quando o estudante passa a usar comandos | Confirmada |
 | D-019 | Adotar o design system Ramo (`docs/design-system`) na aplicação, com as cinco telas de `docs/telas` como referência | Dar uma identidade visual consistente às telas e seguir as regras de movimento, voz e acessibilidade já definidas | Confirmada |
 | D-020 | Organizar a prática em blocos de até 3 exercícios por conceito, voltando ao mapa ao fim de cada bloco | Dar pausas naturais na sessão, mostrar o progresso com frequência e seguir o fluxo dos protótipos | Confirmada |
@@ -586,3 +591,9 @@ O briefing estará pronto para virar especificação quando:
 | D-025 | Adotar um OLM transparente e somente para leitura, expondo estimativas por conceito, pré-requisitos e motivos das atualizações | Apoiar metacognição e autorregulação sem tratar pontuação como nota ou permitir edição manual no MVP | Confirmada |
 | D-026 | Manter o questionário aberto ao avançar entre as questões | Evitar interromper o fluxo de avaliação após a primeira resposta e permitir que o estudante conclua a sequência no chat | Confirmada |
 | D-027 | Destacar a aula oficial dentro do chat e oferecer "Seguir para o próximo tópico" quando o conceito alcançar 80 | Manter a identidade visual do Ramo na conversa e tornar explícita a transição após o critério de domínio | Confirmada |
+| D-028 | Aumentar os valores da regra de atualização (acerto sem dica: 15→40; uma dica: 10→25; duas+ dicas e parcial: 5→15; erro sem dica: -5→-10; erro com dica: -2→-5) | Com 2 ou 3 atividades por conceito (D-018), a regra antiga exigia repetir as mesmas poucas perguntas por pelo menos dois blocos para chegar a 80; os novos valores fazem acertar sem dica todas as atividades disponíveis já alcançar o limiar de domínio | Confirmada |
+| D-029 | Mover "Seguir para o próximo conceito" para a coluna do mapa (abaixo de "Fazer questionário"), visível a partir de 80; no questionário, "Próxima questão" continua no mesmo conceito. Substitui o botão do chat de D-027 | Quem já atingiu 80 pode querer responder mais questões (até 100); a troca de conceito deve ser uma escolha explícita e visível, não um efeito de "próxima questão" | Confirmada |
+| D-030 | Mostrar um caderno passo a passo (a solução comando a comando, com a legenda de cada um) nas tarefas de terminal depois de 5 verificações sem acerto | Dar uma saída para quem trava numa simulação, sem revelar a solução antes de o estudante tentar e usar as dicas | Confirmada |
+| D-031 | O estudante pode fechar e reabrir o questionário quando quiser (botão "Fechar questionário" abaixo do mapa); a atividade em andamento fica guardada. Ajusta D-026 | Autorregulação da aprendizagem (Zimmerman): quem aprende escolhe quando se avaliar e quando voltar à conversa, em vez de o questionário ficar aberto para sempre | Confirmada |
+| D-032 | Com o pomodoro desativado, o tempo da sessão não é contado nem exibido; ao reativar, o relógio recomeça do zero (novo ciclo) | O relógio e o lembrete de pausa fazem parte do pomodoro, que é opcional | Confirmada |
+| D-033 | Ensinar os 18 conceitos do grafo no MVP (acrescentando Repositório remoto, `git merge`, GitFlow, push/pull, `git worktree` e `git clone`), com o simulador estendido (merge sem conflitos, remoto simulado, worktrees) | Cobrir todos os objetivos de aprendizagem do briefing (§3.5), incluindo GitFlow e `git worktree`, e entregar o caminho completo ao estudante. Limitações: sem resolução de conflitos, sem tags nem `fetch`, remoto só com a branch de mesmo nome | Confirmada |

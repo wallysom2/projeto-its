@@ -6,10 +6,12 @@ interface Props {
   minutes: number | null;
   onHome: () => void;
   onEnd?: () => void;
+  pomodoroEnabled: boolean;
+  onTogglePomodoro: () => void;
 }
 
 /** Cabeçalho comum das telas: marca, contexto, relógio da sessão e "Encerrar". */
-export function AppHeader({ context, minutes, onHome, onEnd }: Props) {
+export function AppHeader({ context, minutes, onHome, onEnd, pomodoroEnabled, onTogglePomodoro }: Props) {
   const elapsed = Math.min(minutes ?? 0, SESSION_MINUTES);
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-6 py-3.5 sm:px-10">
@@ -25,19 +27,32 @@ export function AppHeader({ context, minutes, onHome, onEnd }: Props) {
         <span className="text-[13px] text-ink-muted">{context}</span>
       </div>
       <div className="flex items-center gap-4">
-        <span className="font-mono text-xs text-ink-muted">
-          sessão · {minutes ?? 0} de {SESSION_MINUTES} min
-        </span>
-        <div
-          className="h-1.5 w-[120px] rounded-full bg-surface-sunk"
-          role="progressbar"
-          aria-label="Tempo da sessão"
-          aria-valuenow={elapsed}
-          aria-valuemin={0}
-          aria-valuemax={SESSION_MINUTES}
+        <button
+          type="button"
+          className="rm-btn rm-btn--ghost text-xs"
+          onClick={onTogglePomodoro}
+          aria-pressed={pomodoroEnabled}
+          title="Conta o tempo da sessão e lembra de uma pausa aos 25 minutos. Desativado, o tempo não é contado."
         >
-          <div className="h-1.5 rounded-full bg-accent transition-[width] duration-700" style={{ width: `${(elapsed / SESSION_MINUTES) * 100}%` }} />
-        </div>
+          {pomodoroEnabled ? "Pomodoro: ativado" : "Pomodoro: desativado"}
+        </button>
+        {pomodoroEnabled && (
+          <>
+            <span className="font-mono text-xs text-ink-muted">
+              sessão · {minutes ?? 0} de {SESSION_MINUTES} min
+            </span>
+            <div
+              className="h-1.5 w-[120px] rounded-full bg-surface-sunk"
+              role="progressbar"
+              aria-label="Tempo da sessão"
+              aria-valuenow={elapsed}
+              aria-valuemin={0}
+              aria-valuemax={SESSION_MINUTES}
+            >
+              <div className="h-1.5 rounded-full bg-accent transition-[width] duration-700" style={{ width: `${(elapsed / SESSION_MINUTES) * 100}%` }} />
+            </div>
+          </>
+        )}
         {onEnd && (
           <button type="button" className="rm-btn rm-btn--ghost" onClick={onEnd}>
             Encerrar

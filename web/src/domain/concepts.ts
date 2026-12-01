@@ -36,7 +36,7 @@ export const CONCEPTS: readonly Concept[] = [
   { id: "git", label: "Git", level: 0, prerequisites: ["versionamento"], inMvp: true },
   { id: "repositorio-git", label: "Repositório Git", level: 0, prerequisites: ["git"], inMvp: true },
   { id: "repositorio-local", label: "Repositório local", level: 1, prerequisites: ["repositorio-git"], inMvp: true },
-  { id: "repositorio-remoto", label: "Repositório remoto", level: 1, prerequisites: ["repositorio-git"], inMvp: false },
+  { id: "repositorio-remoto", label: "Repositório remoto", level: 1, prerequisites: ["repositorio-git"], inMvp: true },
   { id: "diretorio-trabalho", label: "Diretório de trabalho", level: 1, prerequisites: ["repositorio-local"], inMvp: true },
   { id: "staging-area", label: "Staging area", level: 1, prerequisites: ["diretorio-trabalho"], inMvp: true },
   { id: "commit", label: "Commit", level: 1, prerequisites: ["staging-area"], inMvp: true },
@@ -44,7 +44,6 @@ export const CONCEPTS: readonly Concept[] = [
   {
     id: "git-init-clone",
     label: "git init e git clone",
-    mvpLabel: "git init",
     level: 2,
     prerequisites: ["repositorio-local", "repositorio-remoto"],
     inMvp: true,
@@ -52,17 +51,17 @@ export const CONCEPTS: readonly Concept[] = [
   { id: "git-status", label: "git status", level: 2, prerequisites: ["diretorio-trabalho", "staging-area"], inMvp: true },
   { id: "git-add", label: "git add", level: 2, prerequisites: ["staging-area"], inMvp: true },
   { id: "git-commit", label: "git commit", level: 2, prerequisites: ["commit", "historico"], inMvp: true },
-  { id: "branch", label: "Branch", level: 2, prerequisites: ["historico"], inMvp: false },
-  { id: "git-merge", label: "git merge", level: 3, prerequisites: ["branch"], inMvp: false },
-  { id: "gitflow", label: "GitFlow", level: 3, prerequisites: ["branch", "git-merge"], inMvp: false },
+  { id: "branch", label: "Branch", level: 2, prerequisites: ["historico"], inMvp: true },
+  { id: "git-merge", label: "git merge", level: 3, prerequisites: ["branch"], inMvp: true },
+  { id: "gitflow", label: "GitFlow", level: 3, prerequisites: ["branch", "git-merge"], inMvp: true },
   {
     id: "sincronizacao-remoto",
     label: "Sincronização com remoto (git push e git pull)",
     level: 3,
     prerequisites: ["repositorio-remoto", "historico"],
-    inMvp: false,
+    inMvp: true,
   },
-  { id: "git-worktree", label: "git worktree", level: 3, prerequisites: ["branch", "repositorio-local"], inMvp: false },
+  { id: "git-worktree", label: "git worktree", level: 3, prerequisites: ["branch", "repositorio-local"], inMvp: true },
 ];
 
 const BY_ID = new Map<ConceptId, Concept>(CONCEPTS.map((c) => [c.id, c]));
@@ -85,6 +84,19 @@ export function effectivePrerequisites(id: ConceptId): Concept[] {
   return getConcept(id)
     .prerequisites.map(getConcept)
     .filter((p) => p.inMvp);
+}
+
+/** Todos os pré-requisitos (diretos e indiretos) de um conceito, considerados só no MVP. */
+export function allPrerequisites(id: ConceptId): ConceptId[] {
+  const seen = new Set<ConceptId>();
+  const stack = effectivePrerequisites(id).map((c) => c.id);
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    for (const prereq of effectivePrerequisites(current)) stack.push(prereq.id);
+  }
+  return [...seen];
 }
 
 /** Retorna um ciclo encontrado no grafo (lista de ids) ou null se o grafo for acíclico. */

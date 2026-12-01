@@ -173,7 +173,7 @@ export class PacketLayer {
     el.style.left = `${r.left - hostRect.left + r.width / 2}px`;
     // Commits: abaixo do cartão, para não cobrir o título da coluna.
     // Colunas: no pé da área, para não cobrir os arquivos nem os chips do topo.
-    const offset = tag.target.startsWith("col:") ? r.height - 4 : tag.target.startsWith("repo:") ? r.height + 22 : 0;
+    const offset = tag.target.startsWith("col:") ? r.height - 4 : tag.target.startsWith("repo:") || tag.target.startsWith("remote:") ? r.height + 22 : 0;
     el.style.top = `${r.top - hostRect.top + offset}px`;
     el.style.animationDelay = `${delay}ms`;
     this.tagLayer.append(el);

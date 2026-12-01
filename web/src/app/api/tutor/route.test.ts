@@ -57,7 +57,7 @@ describe("endpoint do chat tutor (spec 07)", () => {
       new Request("http://localhost/api/tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
+        body: JSON.stringify({ ...requestBody, context: { ...requestBody.context, practiceStarted: true } }),
       }),
     );
 

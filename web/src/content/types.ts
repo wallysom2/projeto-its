@@ -45,7 +45,7 @@ export interface TerminalActivity extends BaseActivity {
   kind: "terminal";
   initialState: RepoState;
   checks: readonly TerminalCheck[];
-  /** Uma sequência de comandos que resolve a atividade. Usada nos testes, nunca mostrada. */
+  /** Uma sequência de comandos que resolve a atividade. Usada nos testes e no caderno passo a passo (mostrado após várias tentativas sem acerto). */
   solution: readonly string[];
 }
 

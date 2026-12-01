@@ -46,9 +46,11 @@ interface Props {
   full: boolean;
   selected: ConceptId | null;
   onSelect: (id: ConceptId) => void;
+  /** Praticar de novo um conceito já liberado (inclusive consolidado), a partir do mapa. */
+  onRevisit?: (id: ConceptId) => void;
 }
 
-export function ConceptMap({ focus, scores, unlocked, full, selected, onSelect }: Props) {
+export function ConceptMap({ focus, scores, unlocked, full, selected, onSelect, onRevisit }: Props) {
   const ids = useMemo(() => (full || !focus ? CONCEPTS.map((c) => c.id) : neighborhood(focus)), [full, focus]);
   const { nodes, edges, width, height } = useMemo(() => layoutConcepts(ids), [ids]);
 
@@ -115,27 +117,45 @@ export function ConceptMap({ focus, scores, unlocked, full, selected, onSelect }
         <li>○ liberado</li>
         <li>--- bloqueado</li>
       </ul>
-      {selected && <ConceptDetail id={selected} scores={scores} unlocked={unlocked} />}
+      {selected && <ConceptDetail id={selected} scores={scores} unlocked={unlocked} onRevisit={onRevisit} />}
     </div>
   );
 }
 
-function ConceptDetail({ id, scores, unlocked }: { id: ConceptId; scores: Scores; unlocked: ReadonlySet<ConceptId> }) {
+function ConceptDetail({
+  id,
+  scores,
+  unlocked,
+  onRevisit,
+}: {
+  id: ConceptId;
+  scores: Scores;
+  unlocked: ReadonlySet<ConceptId>;
+  onRevisit?: (id: ConceptId) => void;
+}) {
   const concept = getConcept(id);
   const state = conceptState(id, scores, unlocked);
   const missing = missingPrerequisites(id, scores);
+  const canRevisit = onRevisit && (state === "apto" || state === "em-desenvolvimento" || state === "nao-pronto");
   return (
-    <p className="m-0 rounded-md bg-surface-sunk px-3 py-2 text-sm" aria-live="polite">
-      <strong>{displayLabel(concept)}</strong> · {STATE_LABEL[state]}
-      {state !== "em-breve" && <span className="text-ink-muted"> · {scores[id]}/100</span>}
-      {state === "em-breve" && <span className="text-ink-muted"> · entra numa próxima versão do tutor.</span>}
-      {state === "bloqueado" && missing.length > 0 && (
-        <span className="text-ink-muted">
-          {" "}
-          · para liberar, cada pré-requisito precisa de {UNLOCK_THRESHOLD}:{" "}
-          {missing.map((m) => `${displayLabel(getConcept(m.id))} ${m.score}/${UNLOCK_THRESHOLD}`).join(", ")}.
-        </span>
+    <div className="m-0 flex flex-col gap-2 rounded-md bg-surface-sunk px-3 py-2 text-sm" aria-live="polite">
+      <p className="m-0">
+        <strong>{displayLabel(concept)}</strong> · {STATE_LABEL[state]}
+        {state !== "em-breve" && <span className="text-ink-muted"> · {scores[id]}/100</span>}
+        {state === "em-breve" && <span className="text-ink-muted"> · entra numa próxima versão do tutor.</span>}
+        {state === "bloqueado" && missing.length > 0 && (
+          <span className="text-ink-muted">
+            {" "}
+            · para liberar, cada pré-requisito precisa de {UNLOCK_THRESHOLD}:{" "}
+            {missing.map((m) => `${displayLabel(getConcept(m.id))} ${m.score}/${UNLOCK_THRESHOLD}`).join(", ")}.
+          </span>
+        )}
+      </p>
+      {canRevisit && (
+        <button type="button" className="rm-btn rm-btn--ghost self-start text-xs" onClick={() => onRevisit!(id)}>
+          {state === "apto" ? "Praticar novamente" : "Continuar praticando"}
+        </button>
       )}
-    </p>
+    </div>
   );
 }

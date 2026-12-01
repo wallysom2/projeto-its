@@ -127,10 +127,12 @@ describe("simulador de Git (spec 03)", () => {
   });
 
   it("comandos Git fora do MVP e comandos desconhecidos", () => {
-    const branch = runAll(readme(), "git init", "git branch nova");
-    expect(branch.error).toBe(true);
-    expect(text(branch)).toContain("será ensinado em outro conceito");
-    expect(text(run(readme(), "git pull"))).toContain("será ensinado em outro conceito");
+    const branch = runAll(readme(), "git init", "git add .", 'git commit -m "base"', "git branch nova");
+    expect(branch.error).toBe(false);
+    expect(branch.state.branches.nova).toBe(branch.state.branches.main);
+    expect(branch.state.head).toBe("main");
+    expect(text(run(branch.state, "git rebase nova"))).toContain("não faz parte deste simulador");
+    expect(text(run(readme(), "git fetch"))).toContain("não faz parte deste simulador");
     expect(text(run(readme(), "git banana"))).toContain("is not a git command");
     expect(text(run(readme(), "npm install"))).toContain("command not found");
   });
