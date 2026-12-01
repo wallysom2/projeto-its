@@ -49,6 +49,9 @@ export function captionFor(command: string, result: Pick<RunResult, "effects" | 
   if (/^git (status|log)\b/.test(cmd)) {
     return { command: cmd, text: "Nada mudou: esse comando só mostra informações sobre o repositório.", error: false };
   }
+  if (/^git branch$/.test(cmd)) {
+    return { command: cmd, text: "Nada mudou: lista as branches. O * marca a branch em que o HEAD está.", error: false };
+  }
   if (/^git add\b/.test(cmd)) {
     return { command: cmd, text: "Nada mudou: esses arquivos já estavam preparados nesta versão.", error: false };
   }

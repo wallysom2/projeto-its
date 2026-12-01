@@ -158,6 +158,12 @@ Toda atividade mostra uma linha com o motivo, gerada das regras acima. Exemplos:
 - Então recebe parcial (+15), vê "✔ README.md preparado / ✘ existe 1 commit"
 - E, se verificar de novo sem mudar nada, recebe `error_after_help` (−5)
 
+### Cenário: caderno passo a passo
+- Dado uma tarefa de terminal em que o estudante já fez 5 verificações sem acertar
+- Então a tela mostra o "Caderno passo a passo": os comandos da solução, em ordem, cada um
+  com a legenda do que faz no repositório
+- E o estudante digita os comandos no terminal e verifica de novo (D-030)
+
 ### Cenário: sugestão de revisão
 - Dado que "Staging area" tem 84 e o estudante erra três vezes seguidas uma atividade de
   "`git add`"

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion } from "@/tutor/session";
+import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion, WALKTHROUGH_ATTEMPTS } from "@/tutor/session";
 import { CONCEPTS, displayLabel, getConcept } from "@/domain/concepts";
 import { MASTERY_THRESHOLD } from "@/domain/progress";
 import type { Activity } from "@/content/types";
@@ -10,6 +10,7 @@ import { TutorChat } from "../ramo/TutorChat";
 import { ConceptMap } from "../ramo/ConceptMap";
 import { MasteryMeter } from "../ramo/MasteryMeter";
 import { RepoStage } from "../stage/RepoStage";
+import { walkthroughFor } from "../walkthrough";
 import { focusFor } from "../stage/stageModel";
 import type { Action, AppState } from "../appState";
 
@@ -126,6 +127,25 @@ export function Pratica({ state, activity, dispatch }: Props) {
         />
         {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
         {reviewOffer}
+        {!progress.solved && progress.attempts >= WALKTHROUGH_ATTEMPTS && (
+          <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-4 py-3" aria-label="Caderno passo a passo">
+            <div className="flex flex-col gap-1">
+              <strong className="text-sm">Caderno passo a passo</strong>
+              <p className="m-0 text-sm leading-6 text-ink-muted">
+                Depois de {WALKTHROUGH_ATTEMPTS} tentativas, aqui está o caminho completo. Digite cada comando no terminal, na ordem, e
+                depois clique em Verificar atividade.
+              </p>
+            </div>
+            <ol className="m-0 flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-6">
+              {walkthroughFor(activity).map((step, index) => (
+                <li key={index}>
+                  <code className="rounded bg-surface-sunk px-1.5 py-0.5 font-mono text-[13px]">{step.command}</code>
+                  <span className="block text-ink-muted">{step.text}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         {nextOrSkip}
       </>
     );

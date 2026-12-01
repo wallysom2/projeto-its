@@ -18,6 +18,8 @@ export const MAX_HINTS = 3;
 export const BLOCK_SIZE = 3;
 export const ERRORS_BEFORE_REVIEW = 3;
 export const SESSION_MINUTES = 25;
+/** Verificações sem acerto numa tarefa de terminal para liberar o caderno passo a passo (D-030). */
+export const WALKTHROUGH_ATTEMPTS = 5;
 
 export interface ActivityProgress {
   activityId: string;
