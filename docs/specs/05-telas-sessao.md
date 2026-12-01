@@ -26,8 +26,8 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 2. **Apresentação do conceito** (só na 1ª visita ao conceito): título, sintaxe (nos
    conceitos de comando), o que muda e o que não muda, e o antes e depois no repositório.
    Clica em "Praticar".
-3. **Prática:** primeiro conversa com o tutor sobre o conceito atual e pode rever conceitos
-   anteriores já apresentados. O questionário permanece fechado até clicar em "Fazer
+3. **Prática:** primeiro lê a aula guiada do conceito atual, pode tirar dúvidas com o tutor
+   no chat flutuante e rever conceitos anteriores já apresentados. O questionário permanece fechado até clicar em "Fazer
    questionário". Então faz até 3 exercícios (spec 04). Vê o medidor de domínio, o terminal com as
    áreas do Git (ou as alternativas), o feedback e a escada de dicas.
 4. **Revisão** (opcional, após 3 erros seguidos): faz uma atividade do pré-requisito e volta
@@ -65,15 +65,17 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 
 ### Prática
 
-- Em telas largas, usar duas colunas: mapa de progresso à esquerda e conversa à direita;
-  em telas estreitas, empilhar mapa e conversa.
+- Em telas largas, usar duas colunas: mapa de progresso à esquerda e aula guiada com o
+  questionário à direita; em telas estreitas, empilhar mapa e aula.
+- A conversa com o agente tutor fica num botão flutuante no canto inferior direito, que abre
+  uma janela de chat sobre a página (spec 07). O mesmo chat aparece na tela de Início.
 - A coluna esquerda mostra o mapa focado no conceito atual, o botão "Fazer questionário"
   logo abaixo do mapa e a barra de domínio do conceito atual.
 - A barra existente mostra a pontuação atualizada após cada resposta e informa quando o
   estudante está apto para avançar (80+). Informa que se trata de estimativa, não nota, e
   que o feedback explica as mudanças.
-- O botão "Fazer questionário" abre a atividade no chat; antes do clique, a questão fica
-  fechada.
+- O botão "Fazer questionário" abre a atividade abaixo da aula guiada; antes do clique, a
+  questão fica fechada.
 - Depois que o estudante abre o questionário, ele continua visível ao corrigir uma resposta
   e ao avançar para as próximas questões. O estudante pode fechá-lo no botão "Fechar
   questionário" (abaixo do mapa) e reabri-lo depois, com a atividade guardada (D-031); ele
@@ -81,16 +83,16 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 - O relógio da sessão e o lembrete de pausa só funcionam com o pomodoro ativado (D-032).
 - Quando a pontuação do conceito atual chega a 80 ou mais, aparece na coluna esquerda,
   abaixo do mapa, o botão "Seguir para o próximo conceito", que inicia a próxima etapa
-  recomendada (com o questionário fechado e um aviso de conceito concluído no chat). No
+  recomendada (com o questionário fechado e um aviso de conceito concluído acima da aula). No
   questionário, "Próxima questão" continua no mesmo conceito, para quem quer chegar a 100.
 - A mensagem oficial de ensino aparece como um cartão destacado com o fundo de destaque do
-  Ramo dentro da conversa; as demais mensagens mantêm o estilo normal do chat.
-- Ao abrir o questionário, o chat mostra o enunciado. A barra de
+  Ramo na área principal.
+- Ao abrir o questionário, a área principal mostra o enunciado. A barra de
   domínio fica visível na coluna esquerda, com marcas em 50 e 80 e o texto "faltam N para
   avançar".
 - Múltipla escolha: alternativas e "Verificar".
 - Antes do início da atividade, manter o botão "Fazer questionário" abaixo do mapa;
-  continuar conversando ou rever um conceito anterior não apresenta a questão nem altera pontuação.
+  conversar com o tutor ou rever um conceito anterior não apresenta a questão nem altera pontuação.
 - Terminal: terminal escuro com o título `~/projeto (main)` (ou `~/projeto` antes do
   `git init`), as áreas do Git ao lado, "Verificar" e "Reiniciar tarefa". Arquivos e
   commits se movem entre as áreas a cada comando (animação de 520 ms, desligada com

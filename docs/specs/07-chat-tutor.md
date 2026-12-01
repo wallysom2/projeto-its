@@ -4,7 +4,7 @@
 
 - **Prioridade:** P1 (MVP)
 - **Status:** aprovada — comportamento atualizado; validação pendente
-- **Decisões relacionadas:** D-015, D-017, D-018, D-020, D-021, D-023, D-024, D-026
+- **Decisões relacionadas:** D-015, D-017, D-018, D-020, D-021, D-023, D-024, D-026, D-034, D-035
 
 ## Objetivo
 
@@ -15,30 +15,36 @@ graduais ou as regras do modelo do aluno.
 ## Contexto
 
 - O estudante está na tela de prática e tem uma atividade atual.
-- A conversa é a interface principal de ensino e prática, inclusive no início de uma sessão.
-- O material de ensino vem de `CONCEPT_INTROS` e `PRESENTATIONS` e aparece como mensagem
-  do tutor no chat, sem chamada de IA.
-- A Gemini Developer API é usada somente para responder perguntas abertas digitadas pelo
+- A aula guiada e o questionário ocupam a área principal; a conversa com o agente fica num
+  chat em botão flutuante, disponível na prática e na tela de Início.
+- O material de ensino vem de `CONCEPT_INTROS` e `PRESENTATIONS` e aparece como aula guiada
+  na área principal, sem chamada de IA.
+- Um modelo de IA é usado somente para responder perguntas abertas digitadas pelo
   estudante, por um endpoint server-side.
-- A chave é lida de `GEMINI_API_KEY` e nunca enviada ao navegador.
-- O modelo padrão é `gemini-3.8-flash`; `GEMINI_MODEL` permite configurar outro modelo
-  disponibilizado à conta.
+- O provedor é escolhido por `TUTOR_PROVIDER`: `openai` (padrão, Responses API) ou `gemini`
+  (Gemini Developer API). O prompt, o material da aula e as regras são os mesmos nos dois.
+- A chave é lida de `OPENAI_API_KEY` ou `GEMINI_API_KEY`, conforme o provedor, e nunca é
+  enviada ao navegador.
+- OpenAI: modelo padrão `gpt-6-luna` com esforço de raciocínio `low`, configuráveis por
+  `OPENAI_MODEL` e `OPENAI_REASONING_EFFORT`; as respostas são pedidas com `store: false`.
+- Gemini: modelo padrão `gemini-3.8-flash`, configurável por `GEMINI_MODEL`.
 - A atividade atual e o estado de aprendizagem continuam controlados pelo tutor.
 
 ## Jornada do usuário
 
-1. A sessão abre diretamente uma conversa, sem apresentar primeiro o mapa, uma tela de
-   conteúdo ou um questionário.
-2. A aplicação apresenta no chat uma mensagem do tutor com a explicação oficial do conceito
-   da etapa atual, incluindo exemplo e pergunta de reflexão quando cadastrados.
+1. A prática abre com a aula guiada do conceito atual na área principal e um botão
+   flutuante de chat no canto inferior direito, sem abrir o questionário.
+2. A aula guiada mostra a explicação oficial do conceito da etapa atual, incluindo exemplo e
+   pergunta de reflexão quando cadastrados. O estudante abre o chat flutuante quando quiser
+   tirar dúvidas com o agente; a janela pode ser fechada e reaberta sem perder a conversa.
 3. O estudante pode rever conceitos anteriores do MVP que já foram apresentados;
    essa revisão não troca a atividade nem altera a etapa atual.
 4. Depois da explicação, o estudante pode continuar conversando ou escolher explicitamente
    "Fazer questionário" no painel abaixo do mapa.
-5. Só após essa escolha a atividade oficial da etapa atual aparece dentro da conversa.
-   Alternativas, terminal simulado e feedback permanecem incorporados ao chat.
-6. Quando precisa de apoio durante a atividade, o estudante pede uma dica na conversa e recebe a próxima dica
-   oficial da atividade.
+5. Só após essa escolha a atividade oficial da etapa atual aparece abaixo da aula, com
+   alternativas, terminal simulado e feedback.
+6. Quando precisa de apoio durante a atividade, o estudante pede uma dica no botão da
+   atividade e recebe a próxima dica oficial abaixo dela.
 7. O agente responde dúvidas durante a prática sem substituir o avaliador determinístico.
 
 ## Regras
@@ -52,21 +58,22 @@ graduais ou as regras do modelo do aluno.
   atividade, o conceito pontuado ou a recomendação atual.
 - O questionário permanece fechado até o estudante escolher "Fazer questionário".
   Continuar conversando ou rever uma explicação não inicia a atividade.
-- Depois de aberto, o questionário permanece visível no chat ao verificar uma resposta e
+- Depois de aberto, o questionário permanece visível ao verificar uma resposta e
   avançar para a próxima questão. Ele só fecha quando o estudante volta ao mapa ou inicia
   uma nova sessão.
 - A questão apresentada deve vir do catálogo de atividades e da seleção determinística da
   sessão; a IA não cria perguntas, alternativas ou gabaritos.
-- Antes da atividade, a aplicação envia a mensagem de ensino usando o material oficial do
-  conceito, sem chamada à Gemini. O estudante escolhe quando iniciar o questionário.
+- Antes da atividade, a aplicação mostra a aula guiada usando o material oficial do
+  conceito, sem chamada ao modelo de IA. O estudante escolhe quando iniciar o questionário.
 - Sugestões de assunto só incluem conceitos anteriores do MVP que já foram apresentados; são
   identificadas como revisão e não iniciam outra etapa.
-- Alternativas e envio de resposta de múltipla escolha ficam dentro do espaço do chat. A
+- Alternativas e envio de resposta de múltipla escolha ficam no cartão da atividade. A
   avaliação continua usando o avaliador determinístico do tutor.
-- O botão "Preciso de uma dica" mostra no chat a próxima dica oficial da atividade. O agente
-  deve direcionar o estudante a esse botão quando perceber que ele precisa de uma pista.
-- As dicas oficiais não são enviadas ao modelo; somente a dica explicitamente aberta pelo
-  estudante aparece na conversa.
+- O botão "Preciso de uma dica" mostra no cartão da atividade a próxima dica oficial. O
+  agente deve direcionar o estudante a esse botão quando perceber que ele precisa de uma pista.
+- As dicas oficiais não são enviadas ao modelo; o agente só recebe quantas foram abertas.
+- O chat flutuante recomeça quando o assunto muda (novo conceito ou revisão de um conceito
+  anterior). Na tela de Início, ele conversa sobre o próximo conceito recomendado.
 - O agente deve manter o foco em Git e na atividade atual, redirecionando pedidos alheios
   ao domínio.
 - O agente não pode declarar que executou comandos, avaliar respostas oficialmente,
@@ -98,10 +105,13 @@ nem as dicas fechadas. Nada é salvo no servidor ou no cliente após a atividade
 
 ## Tratamento de erros e limites
 
-- `GEMINI_API_KEY` ausente: retornar erro de configuração explícito.
-- Entrada inválida ou acima do limite: rejeitar antes de chamar a Gemini.
+- `TUTOR_PROVIDER` desconhecido ou chave do provedor ausente: retornar erro de configuração
+  explícito.
+- Entrada inválida ou acima do limite: rejeitar antes de chamar o provedor.
 - Chave inválida ou sem permissão: informar problema de autenticação/configuração.
-- Cota excedida: informar indisponibilidade temporária e permitir tentar novamente.
+- Cota excedida: informar indisponibilidade temporária e permitir tentar novamente. Na
+  OpenAI, diferenciar créditos esgotados (`insufficient_quota`) de excesso de requisições.
+- Resposta cortada pelo limite de tokens: tratar como incompleta e pedir nova tentativa.
 - Falha de rede, resposta inválida ou erro upstream: informar falha sem expor chave,
   cabeçalhos, prompt interno ou detalhes sensíveis.
 - Respostas do agente podem conter erros; o avaliador do sistema continua sendo a fonte
@@ -118,18 +128,25 @@ nem as dicas fechadas. Nada é salvo no servidor ou no cliente após a atividade
 ### Cenário: tutor envia questão cadastrada
 - Dado que o agente já ensinou o conceito usando os materiais oficiais
 - Quando o estudante escolhe "Fazer questionário" abaixo do mapa
-- Então uma atividade selecionada do catálogo aparece dentro do chat e a resposta é
+- Então uma atividade selecionada do catálogo aparece abaixo da aula e a resposta é
 verificada pelo avaliador determinístico existente
 
-### Cenário: iniciar pelo chat sem abrir o questionário
+### Cenário: iniciar pela aula sem abrir o questionário
 - Dado que o estudante abre o tutor
 - Quando a sessão começa
-- Então o conteúdo principal é a conversa de aprendizagem e o questionário continua fechado
+- Então o conteúdo principal é a aula guiada, o chat fica disponível no botão flutuante e o
+  questionário continua fechado
+
+### Cenário: chat flutuante
+- Dado que o estudante está na prática ou no Início
+- Quando clica no botão flutuante do chat
+- Então abre uma janela de conversa sobre o assunto atual, que fecha pelo X ou pela tecla
+  Esc e pode ser reaberta com a conversa preservada
 
 ### Cenário: revisão de conceito anterior
 - Dado que um conceito de etapa anterior já foi apresentado
 - Quando o estudante escolhe rever esse conceito
-- Então a conversa usa o material oficial desse conceito
+- Então a aula e o chat passam a usar o material oficial desse conceito
 - E o bloco e a atividade da etapa atual permanecem inalterados
 
 ### Cenário: pergunta sobre conceito futuro
@@ -140,18 +157,18 @@ verificada pelo avaliador determinístico existente
 ### Cenário: API recusa conceito futuro
 - Dado que o contexto da etapa atual é "Git"
 - Quando uma solicitação tenta usar "git add" como assunto de ensino
-- Então a API rejeita a solicitação sem chamar a Gemini API
+- Então a API rejeita a solicitação sem chamar o provedor de IA
 
-### Cenário: aula oficial enviada no chat sem Gemini
+### Cenário: aula oficial exibida sem IA
 - Dado que o estudante abre uma etapa
-- Quando o chat é exibido
+- Quando a aula guiada é exibida
 - Então apresenta introdução, resumo, mudanças, exemplo e reflexão cadastrados
-- E nenhuma chamada à Gemini é feita para enviar essa mensagem
+- E nenhuma chamada ao provedor de IA é feita para enviar essa mensagem
 
-### Cenário: dica pedida no chat
+### Cenário: dica pedida na atividade
 - Dado que há dicas restantes para a atividade
 - Quando o estudante clica em "Preciso de uma dica"
-- Então a próxima dica cadastrada aparece como mensagem do tutor no chat e o evento
+- Então a próxima dica cadastrada aparece no cartão da atividade e o evento
 `help_request` é registrado pelas regras do modelo do aluno
 
 ### Cenário: agente recomenda pedir uma dica
@@ -161,12 +178,12 @@ verificada pelo avaliador determinístico existente
 dicas ainda fechadas
 
 ### Cenário: segredo server-side
-- Dado que `GEMINI_API_KEY` está configurada
+- Dado que a chave do provedor está configurada
 - Quando o navegador envia uma mensagem ao endpoint do tutor
 - Então a chave não aparece no bundle cliente nem na resposta HTTP
 
 ### Cenário: sem chave configurada
-- Dado que `GEMINI_API_KEY` está ausente
+- Dado que a chave do provedor escolhido está ausente
 - Quando o estudante envia uma mensagem
 - Então recebe uma indicação clara para configurar a variável, sem resposta simulada
 
@@ -176,7 +193,7 @@ dicas ainda fechadas
 - Então a interface bloqueia o envio e informa o limite
 
 ### Cenário: falha ou cota excedida
-- Dado que a Gemini API retorna erro ou não está disponível
+- Dado que o provedor de IA retorna erro ou não está disponível
 - Quando o estudante envia uma mensagem
 - Então o chat informa que o tutor de conversa está indisponível, preserva o texto para
   nova tentativa e mantém o material e o questionário acessíveis sem alterar o modelo do aluno
@@ -195,4 +212,5 @@ dicas ainda fechadas
 - Testes automatizados para validação de payload e limites.
 - Lint e build de produção.
 - Verificação manual do fluxo com uma chave local, sem registrar ou compartilhar a chave.
-- Verificação do questionário e das dicas cadastradas no espaço do chat.
+- Verificação do questionário e das dicas cadastradas no cartão da atividade e do chat
+  flutuante na prática e no Início.

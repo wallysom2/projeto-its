@@ -16,7 +16,7 @@ export function DevPanel({ state, dispatch }: { state: AppState; dispatch: (a: A
   const canAutoSolve = state.screen === "pratica" && state.session.current && !state.session.current.solved;
 
   return (
-    <div className="fixed bottom-3 right-3 z-50 flex flex-col items-end gap-2">
+    <div className="fixed bottom-3 left-16 z-50 flex flex-col items-start gap-2">
       {open && (
         <div className="flex max-h-[70vh] w-72 flex-col gap-3 overflow-y-auto rounded-xl border border-line bg-surface p-3 text-sm shadow-lg">
           <div className="flex items-center justify-between gap-2">
