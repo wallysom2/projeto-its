@@ -18,15 +18,13 @@ pré-requisitos. Pedagogicamente, o grafo organiza o conteúdo e reduz a carga c
 - **Usuário:** estudante em uma sessão de até 25 minutos.
 - **Estado inicial:** todos os conceitos com pontuação 0.
 - **Fonte dos conceitos:** tabela de 18 conceitos do briefing §3.3 e `docs/grafo-git.html`.
-- No MVP, 13 conceitos são ensináveis (D-017 atualizado). Os outros 5 aparecem no grafo como
-  "em breve", para que o estudante veja o caminho completo.
+- Os 18 conceitos do briefing são ensináveis (D-033, que substitui D-017). O estado "em breve"
+  continua existindo no modelo para conceitos futuros, mas hoje nenhum conceito o usa.
 
-Conceitos do MVP: Versionamento de código, Git, Repositório Git, Repositório local,
-Diretório de trabalho, Staging area, Commit, Histórico de commits, `git init` (parte do
-conceito "`git init` e `git clone`"), `git status`, `git add`, `git commit` e Branch.
-
-Fora do MVP ("em breve"): Repositório remoto, `git merge`, GitFlow,
-Sincronização com remoto, `git worktree`.
+Conceitos: Versionamento de código, Git, Repositório Git, Repositório local, Repositório
+remoto, Diretório de trabalho, Staging area, Commit, Histórico de commits, `git init` e
+`git clone`, `git status`, `git add`, `git commit`, Branch, `git merge`, GitFlow,
+Sincronização com remoto (`git push` e `git pull`) e `git worktree`.
 
 ## Jornada do usuário
 

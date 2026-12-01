@@ -15,8 +15,7 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 
 ## Contexto
 
-- Os protótipos usam "Branch" como exemplo; no MVP as telas mostram os 13 conceitos do
-  recorte (D-017).
+- Os protótipos usam "Branch" como exemplo; as telas mostram os 18 conceitos do grafo (D-033).
 - Não há persistência (briefing §7): recarregar a página começa do zero. "Nova sessão"
   mantém as pontuações enquanto a aba estiver aberta, para simular a sessão seguinte.
 

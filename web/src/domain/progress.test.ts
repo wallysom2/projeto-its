@@ -12,7 +12,7 @@ describe("estados do grafo (spec 01)", () => {
     expect(conceptState("git", scores, unlocked)).toBe("bloqueado");
     expect(missingPrerequisites("git", scores)).toEqual([{ id: "versionamento", score: 0 }]);
     const emBreve = CONCEPTS.filter((c) => conceptState(c.id, scores, unlocked) === "em-breve");
-    expect(emBreve).toHaveLength(5);
+    expect(emBreve).toHaveLength(0);
   });
 
   it("libera um conceito quando o pré-requisito chega a 70", () => {
@@ -26,9 +26,11 @@ describe("estados do grafo (spec 01)", () => {
     expect(missingPrerequisites("git-status", scores)).toEqual([{ id: "staging-area", score: 60 }]);
   });
 
-  it("libera o git init sem Repositório remoto", () => {
-    const scores = withScores({ "repositorio-local": 70 });
-    expect(conceptState("git-init-clone", scores, updateUnlocked(scores, new Set()))).toBe("nao-pronto");
+  it("git init e git clone só liberam com Repositório local e remoto em 70", () => {
+    const soLocal = withScores({ "repositorio-local": 70 });
+    expect(conceptState("git-init-clone", soLocal, updateUnlocked(soLocal, new Set()))).toBe("bloqueado");
+    const ambos = withScores({ "repositorio-local": 70, "repositorio-remoto": 70 });
+    expect(conceptState("git-init-clone", ambos, updateUnlocked(ambos, new Set()))).toBe("nao-pronto");
   });
 
   it("não bloqueia de novo quando um pré-requisito cai abaixo de 70", () => {
@@ -45,8 +47,9 @@ describe("estados do grafo (spec 01)", () => {
     expect(conceptState("versionamento", withScores({ versionamento: 80 }), unlocked)).toBe("apto");
   });
 
-  it("conceito fora do MVP fica 'em breve' mesmo com pré-requisitos atendidos", () => {
-    const scores = withScores({ historico: 100, branch: 100 });
-    expect(conceptState("git-merge", scores, updateUnlocked(scores, new Set()))).toBe("em-breve");
+  it("conceitos de nível 3 liberam a partir do Branch em 70", () => {
+    const scores = withScores({ branch: 70 });
+    expect(conceptState("git-merge", scores, updateUnlocked(scores, new Set()))).toBe("nao-pronto");
+    expect(conceptState("gitflow", scores, updateUnlocked(scores, new Set()))).toBe("bloqueado");
   });
 });

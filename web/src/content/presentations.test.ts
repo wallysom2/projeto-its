@@ -4,7 +4,17 @@ import { run } from "@/simulator/commands";
 import { PRESENTATIONS } from "./presentations";
 
 const mvp = CONCEPTS.filter((c) => c.inMvp);
-const COMMAND_CONCEPTS = new Set(["git-init-clone", "git-status", "git-add", "git-commit", "branch"]);
+const COMMAND_CONCEPTS = new Set([
+  "git-init-clone",
+  "git-status",
+  "git-add",
+  "git-commit",
+  "branch",
+  "git-merge",
+  "gitflow",
+  "sincronizacao-remoto",
+  "git-worktree",
+]);
 
 describe("apresentações dos conceitos (spec 05)", () => {
   it("todo conceito do MVP tem apresentação, e só eles", () => {

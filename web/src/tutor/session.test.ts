@@ -47,6 +47,7 @@ const BASE_DONE: Partial<Scores> = {
   git: 90,
   "repositorio-git": 90,
   "repositorio-local": 90,
+  "repositorio-remoto": 90,
   "diretorio-trabalho": 90,
 };
 
@@ -124,8 +125,8 @@ describe("próximo passo e blocos (spec 04, D-020)", () => {
       }
     }
     expect(candidateConcepts(s)).toEqual([]);
-    expect(exercises).toBe(13 * 2); // 2 acertos de +40 por conceito para chegar a 80 (D-028)
-    expect(blocks).toBe(13);
+    expect(exercises).toBe(18 * 2); // 2 acertos de +40 por conceito para chegar a 80 (D-028)
+    expect(blocks).toBe(18);
   });
 
   it("marca a apresentação como vista", () => {

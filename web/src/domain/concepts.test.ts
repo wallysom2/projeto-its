@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CONCEPTS, type Concept, effectivePrerequisites, findCycle, getConcept } from "./concepts";
 
 describe("grafo de conceitos (spec 01)", () => {
-  it("tem os 18 conceitos do briefing, 13 no MVP", () => {
+  it("tem os 18 conceitos do briefing, todos no recorte do MVP (D-033)", () => {
     expect(CONCEPTS).toHaveLength(18);
-    expect(CONCEPTS.filter((c) => c.inMvp)).toHaveLength(13);
+    expect(CONCEPTS.filter((c) => c.inMvp)).toHaveLength(18);
   });
 
   it("não tem ids duplicados nem pré-requisitos inexistentes", () => {
@@ -33,8 +33,8 @@ describe("grafo de conceitos (spec 01)", () => {
     }
   });
 
-  it("ignora Repositório remoto como pré-requisito do git init no MVP (D-017)", () => {
-    expect(effectivePrerequisites("git-init-clone").map((p) => p.id)).toEqual(["repositorio-local"]);
+  it("git init e git clone exigem Repositório local e Repositório remoto (D-033)", () => {
+    expect(effectivePrerequisites("git-init-clone").map((p) => p.id)).toEqual(["repositorio-local", "repositorio-remoto"]);
   });
 
   it("lança erro para conceito desconhecido", () => {

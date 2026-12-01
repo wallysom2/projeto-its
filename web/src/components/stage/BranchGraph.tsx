@@ -5,10 +5,17 @@ const COLORS = ["var(--lane-feature)", "var(--area-stage)", "var(--area-remote)"
 function depthOf(commit: Commit, byId: Map<string, Commit>, cache: Map<string, number>): number {
   const cached = cache.get(commit.id);
   if (cached !== undefined) return cached;
-  const parent = commit.parentId ? byId.get(commit.parentId) : undefined;
-  const depth = parent ? depthOf(parent, byId, cache) + 1 : 0;
+  const parents = [commit.parentId, commit.mergeParentId]
+    .map((id) => (id ? byId.get(id) : undefined))
+    .filter((parent): parent is Commit => Boolean(parent));
+  const depth = parents.length ? Math.max(...parents.map((parent) => depthOf(parent, byId, cache))) + 1 : 0;
   cache.set(commit.id, depth);
   return depth;
+}
+
+/** O grafo aparece sozinho quando há mais de uma branch ou algum merge. */
+export function graphIsInteresting(repo: RepoState): boolean {
+  return Object.keys(repo.branches).length > 1 || repo.commits.some((commit) => commit.mergeParentId);
 }
 
 /** Grafo didático das branches: cada commit fica na faixa da branch em que nasceu. */
@@ -16,7 +23,9 @@ export function BranchGraph({ repo }: { repo: RepoState }) {
   if (!repo.initialized) return null;
 
   const byId = new Map(repo.commits.map((commit) => [commit.id, commit] as const));
-  const branches = Object.keys(repo.branches).sort((a, b) => (a === "main" ? -1 : b === "main" ? 1 : a.localeCompare(b)));
+  // Inclui branches já apagadas: os commits delas continuam na história, na faixa em que nasceram.
+  const names = new Set([...Object.keys(repo.branches), ...repo.commits.map((commit) => commit.branch)]);
+  const branches = [...names].sort((a, b) => (a === "main" ? -1 : b === "main" ? 1 : a.localeCompare(b)));
   const lane = new Map(branches.map((name, index) => [name, index] as const));
   const depth = new Map<string, number>();
   const maxDepth = Math.max(0, ...repo.commits.map((commit) => depthOf(commit, byId, depth)));
@@ -30,6 +39,22 @@ export function BranchGraph({ repo }: { repo: RepoState }) {
     if (branch === "main") return "var(--lane-main)";
     const index = Math.max(0, branches.indexOf(branch) - 1);
     return COLORS[index % COLORS.length] ?? "var(--lane-feature)";
+  };
+  const edge = (from: Commit, to: Commit, stroke: string, dashed = false) => {
+    const a = position(from);
+    const b = position(to);
+    const middle = (a.x + b.x) / 2;
+    return (
+      <path
+        key={`edge-${from.id}-${to.id}`}
+        d={`M ${a.x + 8} ${a.y} C ${middle} ${a.y}, ${middle} ${b.y}, ${b.x - 8} ${b.y}`}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="3"
+        strokeDasharray={dashed ? "5 4" : undefined}
+        opacity="0.72"
+      />
+    );
   };
 
   return (
@@ -57,24 +82,16 @@ export function BranchGraph({ repo }: { repo: RepoState }) {
           >
             {repo.commits.map((commit) => {
               const parent = commit.parentId ? byId.get(commit.parentId) : undefined;
-              if (!parent) return null;
-              const from = position(parent);
-              const to = position(commit);
-              const middle = (from.x + to.x) / 2;
+              const merged = commit.mergeParentId ? byId.get(commit.mergeParentId) : undefined;
               return (
-                <path
-                  key={`edge-${commit.id}`}
-                  d={`M ${from.x + 8} ${from.y} C ${middle} ${from.y}, ${middle} ${to.y}, ${to.x - 8} ${to.y}`}
-                  fill="none"
-                  stroke={color(commit.branch)}
-                  strokeWidth="3"
-                  opacity="0.72"
-                />
+                <g key={`edges-${commit.id}`}>
+                  {parent && edge(parent, commit, color(commit.branch))}
+                  {merged && edge(merged, commit, color(merged.branch), true)}
+                </g>
               );
             })}
             {branches.map((name) => {
-              const id = repo.branches[name];
-              if (id !== null) return null;
+              if (repo.branches[name] !== null) return null;
               const y = 48 + (lane.get(name) ?? 0) * 56;
               return (
                 <text key={`unborn-${name}`} x="48" y={y + 4} fill="var(--ink-muted)" fontSize="12">
@@ -84,26 +101,41 @@ export function BranchGraph({ repo }: { repo: RepoState }) {
             })}
             {repo.commits.map((commit) => {
               const point = position(commit);
-              const refs = Object.entries(repo.branches).filter(([, id]) => id === commit.id);
+              const labels = [
+                ...Object.entries(repo.branches).filter(([, id]) => id === commit.id).map(([name]) => ({ name, remote: false })),
+                ...Object.entries(repo.tracking).filter(([, id]) => id === commit.id).map(([name]) => ({ name: `origin/${name}`, remote: true })),
+              ];
               return (
                 <g key={commit.id}>
                   <circle cx={point.x} cy={point.y} r="8" fill={color(commit.branch)} stroke="var(--surface)" strokeWidth="3" />
+                  {commit.mergeParentId && <circle cx={point.x} cy={point.y} r="3" fill="var(--surface)" />}
                   <text x={point.x} y={point.y + 23} textAnchor="middle" fill="var(--ink-muted)" fontSize="10" fontFamily="monospace">
                     {commit.id}
                   </text>
-                  {refs.map(([name], index) => {
+                  {labels.map(({ name, remote }, index) => {
                     const labelWidth = Math.max(42, name.length * 7 + 16);
                     const refY = point.y - 18 - index * 21;
+                    const stroke = remote ? "var(--area-remote)" : color(name);
                     return (
                       <g key={`${commit.id}-${name}`}>
-                        <rect x={point.x - labelWidth / 2} y={refY - 11} width={labelWidth} height="17" rx="8" fill={color(name)} />
-                        <text x={point.x} y={refY + 1} textAnchor="middle" fill="white" fontSize="10" fontWeight="600">
-                          {name}{name === repo.head ? " ◂" : ""}
+                        <rect
+                          x={point.x - labelWidth / 2}
+                          y={refY - 11}
+                          width={labelWidth}
+                          height="17"
+                          rx="8"
+                          fill={remote ? "var(--surface)" : stroke}
+                          stroke={remote ? stroke : undefined}
+                          strokeDasharray={remote ? "3 2" : undefined}
+                        />
+                        <text x={point.x} y={refY + 1} textAnchor="middle" fill={remote ? stroke : "white"} fontSize="10" fontWeight="600">
+                          {name}
+                          {!remote && name === repo.head ? " ◂" : ""}
                         </text>
                       </g>
                     );
                   })}
-                  <title>{`${commit.message} · branch ${commit.branch}`}</title>
+                  <title>{`${commit.message} · branch ${commit.branch}${commit.mergeParentId ? " · merge" : ""}`}</title>
                 </g>
               );
             })}
@@ -111,7 +143,8 @@ export function BranchGraph({ repo }: { repo: RepoState }) {
         )}
       </div>
       <p className="m-0 border-t border-line px-4 py-2 text-xs text-ink-muted">
-        Cada nome é um ponteiro para um commit. O marcador ◂ indica onde o HEAD está.
+        Cada nome é um ponteiro para um commit. O marcador ◂ indica onde o HEAD está; nomes tracejados (origin/…) são a última posição conhecida do remoto
+        {repo.commits.some((c) => c.mergeParentId) ? "; a linha tracejada entre commits mostra o histórico que foi juntado num merge." : "."}
       </p>
     </section>
   );

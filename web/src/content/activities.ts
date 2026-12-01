@@ -1,8 +1,8 @@
 // Atividades do MVP (spec 04). Múltipla escolha nos conceitos introdutórios e tarefas de
 // terminal nos conceitos de comando (D-018).
 import type { ConceptId } from "@/domain/concepts";
-import { replay, run } from "@/simulator/commands";
-import { computeStatus, headSnapshot, type RepoState } from "@/simulator/repo";
+import { replay, replayFrom, run } from "@/simulator/commands";
+import { computeStatus, emptyRepo, headSnapshot, hostRepo, type RepoState } from "@/simulator/repo";
 import type { Activity, ChoiceActivity, CheckContext, Hints, TerminalActivity } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -64,6 +64,26 @@ const branchWithCommit = build(
   "git add login.md",
   'git commit -m "Adiciona tela de login"',
 );
+
+const REMOTE_URL = "https://github.com/ramo/projeto.git";
+
+/** Conteúdo (snapshot) do commit mais recente de uma branch. */
+const tipFiles = (s: RepoState, branch: string) => s.commits.find((c) => c.id === s.branches[branch])?.snapshot ?? {};
+const hasMerge = (s: RepoState) => s.commits.some((c) => c.mergeParentId !== undefined);
+
+/** main com um commit e a branch `name` um commit à frente, com o HEAD em main. */
+const featureAhead = (name: string, file: string, message: string) =>
+  build({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"', `git switch -c ${name}`, `touch ${file}`, `git add ${file}`, `git commit -m "${message}"`, "git switch main");
+
+/** Projeto local já enviado ao remoto, depois a colega envia um commit que o local ainda não tem. */
+const linkedBehind = (() => {
+  const linked = replayFrom({ ...branchBase, hosted: {} }, `git remote add origin ${REMOTE_URL}`, "git push -u origin main");
+  const colleague = replayFrom(linked, "touch contato.md", "git add contato.md", 'git commit -m "Adiciona a página de contato"', "git push");
+  return { ...linked, hosted: colleague.hosted };
+})();
+
+const worktreeBase = replayFrom(branchBase, "git worktree add ../projeto-hotfix -b hotfix");
+const worktreeFixed = replayFrom(worktreeBase, "cd ../projeto-hotfix", "touch corrige.md", "git add corrige.md", 'git commit -m "Corrige o bug"', "cd ../projeto");
 
 // ---------------------------------------------------------------------------
 // Múltipla escolha
@@ -535,6 +555,65 @@ const CHOICE_ACTIVITIES: ChoiceActivity[] = [
       "Ele mostra o que mudou, quando e por quê.",
     ],
   ),
+
+  // Repositório remoto
+  choice(
+    "repositorio-remoto-1",
+    "repositorio-remoto",
+    "O que é um repositório remoto?",
+    [
+      ["A pasta .git que fica dentro do seu projeto.", "Essa é a parte local do repositório, no seu computador."],
+      ["Uma cópia do projeto que só funciona sem internet.", "O remoto fica justamente em outro lugar, acessado pela internet ou pela rede."],
+      [
+        "Uma cópia do repositório hospedada em outro lugar, como o GitHub, que a equipe compartilha.",
+        "Isso: o remoto é uma cópia do histórico guardada num servidor, de onde todos enviam e recebem commits.",
+      ],
+      ["Uma branch especial chamada origin.", "origin é o apelido do remoto, não uma branch. As branches existem dentro dele."],
+    ],
+    2,
+    [
+      "Pense em onde os outros membros da equipe conseguem acessar o projeto.",
+      "O remoto não está no seu computador: ele fica num servidor.",
+      "A alternativa certa fala em uma cópia hospedada em outro lugar, como o GitHub.",
+    ],
+  ),
+  choice(
+    "repositorio-remoto-2",
+    "repositorio-remoto",
+    "Para que serve o repositório remoto?",
+    [
+      [
+        "Compartilhar commits com outras pessoas e manter uma cópia do projeto fora do seu computador.",
+        "Exato: ele é o ponto de encontro da equipe e também uma cópia de segurança do histórico.",
+      ],
+      ["Deixar o git commit mais rápido.", "O commit é uma operação local e não depende do remoto."],
+      ["Substituir a staging area.", "A staging area continua existindo no seu computador, antes do commit."],
+      ["Apagar commits antigos para economizar espaço.", "O remoto guarda o histórico, não o apaga."],
+    ],
+    0,
+    [
+      "O que acontece com o seu trabalho se o seu computador quebrar?",
+      "Duas pessoas precisam receber os commits uma da outra.",
+      "A alternativa certa fala em compartilhar commits e guardar uma cópia fora do seu computador.",
+    ],
+  ),
+  choice(
+    "repositorio-remoto-3",
+    "repositorio-remoto",
+    "Você fez um commit no seu computador, mas ainda não enviou. Sua colega, que usa o mesmo remoto, consegue ver esse commit?",
+    [
+      ["Sim, o commit aparece para todos assim que é criado.", "O commit nasce só no repositório local. Os outros não veem nada ainda."],
+      ["Não, o commit só chega ao remoto quando você o envia.", "Correto: commit é local; enviar (push) é o passo que leva o commit ao remoto."],
+      ["Sim, mas só se ela abrir o GitHub.", "O GitHub só mostra o que foi enviado ao remoto."],
+      ["Não, e nunca vai ver, porque commits são sempre privados.", "Depois de enviado, o commit passa a existir no remoto e outros podem recebê-lo."],
+    ],
+    1,
+    [
+      "Onde o commit é criado: no seu computador ou no servidor?",
+      "Existem dois repositórios: o local e o remoto. O commit nasce em um deles.",
+      "A alternativa certa diz que o commit só chega ao remoto quando você o envia.",
+    ],
+  ),
 ];
 
 // ---------------------------------------------------------------------------
@@ -573,6 +652,30 @@ const TERMINAL_ACTIVITIES: TerminalActivity[] = [
       "São dois comandos: um para criar o repositório e outro para ver o estado.",
       "git status só funciona depois que o repositório existe.",
       "Digite git init e depois git status.",
+    ],
+  },
+
+  {
+    id: "git-init-3",
+    conceptId: "git-init-clone",
+    kind: "terminal",
+    prompt:
+      "O projeto já existe no remoto https://github.com/ramo/projeto.git e esta pasta está vazia. Copie o projeto para cá e confira o histórico com git log.",
+    initialState: {
+      ...emptyRepo(),
+      hosted: { [REMOTE_URL]: hostRepo(REMOTE_URL, build({ "README.md": "# Projeto", "app.js": "console.log('oi');" }, "git init", "git add .", 'git commit -m "Primeira versão"')) },
+    },
+    checks: [
+      { description: "O projeto foi copiado (a pasta é um repositório com o histórico do remoto)", test: ({ state }) => state.initialized && state.commits.length > 0 },
+      { description: "Os arquivos do projeto vieram junto", test: ({ state }) => "app.js" in state.workingDir },
+      { description: "O origin aponta para o repositório clonado", test: ({ state }) => state.origin === REMOTE_URL },
+      { description: "Você conferiu o histórico com git log", test: (ctx) => ran(ctx, "git log") },
+    ],
+    solution: [`git clone ${REMOTE_URL}`, "git log"],
+    hints: [
+      "Para copiar um projeto que já existe, você não cria um repositório do zero com git init.",
+      "O comando é git clone seguido do endereço (URL) do repositório.",
+      `Digite git clone ${REMOTE_URL} e depois git log.`,
     ],
   },
 
@@ -812,6 +915,286 @@ const TERMINAL_ACTIVITIES: TerminalActivity[] = [
       "O comando de troca não apaga nem move o ponteiro da feature.",
       "Mude para main, liste os ponteiros e peça ao log todas as branches.",
       "Digite git switch main, git branch e git log --oneline --all.",
+    ],
+  },
+
+  // git merge
+  {
+    id: "git-merge-1",
+    conceptId: "git-merge",
+    kind: "terminal",
+    prompt:
+      "A branch feature/login tem um commit novo e main ainda está no commit anterior. Estando em main, traga o login para main e confira o resultado com git log --oneline.",
+    initialState: featureAhead("feature/login", "login.md", "Adiciona tela de login"),
+    checks: [
+      { description: "main recebeu o login.md", test: ({ state }) => "login.md" in tipFiles(state, "main") },
+      { description: "main e feature/login apontam para o mesmo commit", test: ({ state }) => state.branches.main === state.branches["feature/login"] },
+      { description: "Foi fast-forward: nenhum commit de merge foi criado", test: ({ state }) => !hasMerge(state) },
+      { description: "Você conferiu o histórico com git log --oneline", test: (ctx) => ran(ctx, "git log --oneline") },
+    ],
+    solution: ["git merge feature/login", "git log --oneline"],
+    hints: [
+      "O merge é feito na branch que vai receber os commits. Confira onde o HEAD está.",
+      "git merge seguido do nome da branch que traz as mudanças.",
+      "Digite git merge feature/login e depois git log --oneline.",
+    ],
+  },
+  {
+    id: "git-merge-2",
+    conceptId: "git-merge",
+    kind: "terminal",
+    prompt:
+      "As duas branches andaram: main ganhou notas.md e feature/login ganhou login.md. Em main, junte feature/login e use git log --oneline --all para ver o commit de merge.",
+    initialState: replayFrom(
+      featureAhead("feature/login", "login.md", "Adiciona tela de login"),
+      "touch notas.md",
+      "git add notas.md",
+      'git commit -m "Adiciona notas"',
+    ),
+    checks: [
+      { description: "main tem os arquivos das duas branches", test: ({ state }) => "login.md" in tipFiles(state, "main") && "notas.md" in tipFiles(state, "main") },
+      { description: "Existe um commit de merge com dois pais", test: ({ state }) => hasMerge(state) },
+      { description: "O HEAD continua em main", test: ({ state }) => state.head === "main" },
+      { description: "Você conferiu o histórico com git log --oneline", test: (ctx) => ran(ctx, "git log --oneline") },
+    ],
+    solution: ["git merge feature/login", "git log --oneline --all"],
+    hints: [
+      "Como as duas branches andaram, o Git precisa criar um commit novo para juntar as duas linhas.",
+      "Continue em main e use git merge com o nome da outra branch.",
+      "Digite git merge feature/login e depois git log --oneline --all.",
+    ],
+  },
+  {
+    id: "git-merge-3",
+    conceptId: "git-merge",
+    kind: "terminal",
+    prompt:
+      "Você quer que o histórico registre a integração mesmo quando daria fast-forward. Em main, junte feature/busca com --no-ff e depois apague a branch feature/busca, que já foi integrada.",
+    initialState: featureAhead("feature/busca", "busca.md", "Adiciona a busca"),
+    checks: [
+      { description: "Existe um commit de merge, mesmo sem divergência", test: ({ state }) => hasMerge(state) },
+      { description: "main recebeu o busca.md", test: ({ state }) => "busca.md" in tipFiles(state, "main") },
+      { description: "A branch feature/busca foi apagada", test: ({ state }) => !("feature/busca" in state.branches) },
+      { description: "O HEAD continua em main", test: ({ state }) => state.head === "main" },
+    ],
+    solution: ["git merge --no-ff feature/busca", "git branch -d feature/busca"],
+    hints: [
+      "Existe uma opção do git merge que obriga a criar o commit de merge.",
+      "Use git merge --no-ff com o nome da branch; depois apague a branch com git branch -d.",
+      "Digite git merge --no-ff feature/busca e depois git branch -d feature/busca.",
+    ],
+  },
+
+  // GitFlow
+  {
+    id: "gitflow-1",
+    conceptId: "gitflow",
+    kind: "terminal",
+    prompt:
+      "No GitFlow, o trabalho de cada dia acontece em develop, e cada funcionalidade tem a sua branch. Crie a branch develop a partir de main e, a partir de develop, a branch feature/busca. Termine com o HEAD em feature/busca e confira com git branch.",
+    initialState: branchBase,
+    checks: [
+      { description: "A branch develop foi criada", test: ({ state }) => "develop" in state.branches },
+      { description: "A branch feature/busca foi criada", test: ({ state }) => "feature/busca" in state.branches },
+      { description: "O HEAD está em feature/busca", test: ({ state }) => state.head === "feature/busca" },
+      { description: "Você listou as branches com git branch", test: (ctx) => ran(ctx, "git branch") },
+    ],
+    solution: ["git switch -c develop", "git switch -c feature/busca", "git branch"],
+    hints: [
+      "Cada nova branch nasce da branch em que o HEAD está. Primeiro develop, depois a feature.",
+      "git switch -c cria a branch e já muda para ela.",
+      "Digite git switch -c develop, git switch -c feature/busca e git branch.",
+    ],
+  },
+  {
+    id: "gitflow-2",
+    conceptId: "gitflow",
+    kind: "terminal",
+    prompt:
+      "A feature/busca está pronta e já tem um commit. Integre-a em develop com --no-ff, para o histórico mostrar a feature como um bloco, e apague a branch feature/busca. main não deve mudar.",
+    initialState: build(
+      { "README.md": "# Projeto" },
+      "git init",
+      "git add .",
+      'git commit -m "Primeira versão"',
+      "git switch -c develop",
+      "git switch -c feature/busca",
+      "touch busca.md",
+      "git add busca.md",
+      'git commit -m "Adiciona a busca"',
+    ),
+    checks: [
+      { description: "develop recebeu a feature num commit de merge", test: ({ state }) => state.commits.some((c) => c.mergeParentId !== undefined && c.branch === "develop") },
+      { description: "develop tem o busca.md", test: ({ state }) => "busca.md" in tipFiles(state, "develop") },
+      { description: "A branch feature/busca foi apagada", test: ({ state }) => !("feature/busca" in state.branches) },
+      { description: "main continua no commit original", test: ({ state }) => !("busca.md" in tipFiles(state, "main")) },
+    ],
+    solution: ["git switch develop", "git merge --no-ff feature/busca", "git branch -d feature/busca"],
+    hints: [
+      "A feature volta para develop, não para main. Mude para a branch que vai receber o trabalho.",
+      "Em develop, use git merge --no-ff com o nome da feature; depois git branch -d.",
+      "Digite git switch develop, git merge --no-ff feature/busca e git branch -d feature/busca.",
+    ],
+  },
+  {
+    id: "gitflow-3",
+    conceptId: "gitflow",
+    kind: "terminal",
+    prompt:
+      "Um erro urgente apareceu na versão em produção (main). Crie hotfix/erro-login a partir de main, crie corrige.md, prepare e faça commit. Depois integre o hotfix em main e também em develop, sempre com --no-ff, e apague a branch hotfix/erro-login.",
+    initialState: build(
+      { "README.md": "# Projeto" },
+      "git init",
+      "git add .",
+      'git commit -m "Primeira versão"',
+      "git switch -c develop",
+      "touch nova.md",
+      "git add nova.md",
+      'git commit -m "Nova funcionalidade em andamento"',
+      "git switch main",
+    ),
+    checks: [
+      { description: "main recebeu a correção (corrige.md)", test: ({ state }) => "corrige.md" in tipFiles(state, "main") },
+      { description: "develop recebeu a correção sem perder a funcionalidade nova", test: ({ state }) => "corrige.md" in tipFiles(state, "develop") && "nova.md" in tipFiles(state, "develop") },
+      { description: "main não recebeu a funcionalidade que ainda está em develop", test: ({ state }) => !("nova.md" in tipFiles(state, "main")) },
+      { description: "A branch hotfix/erro-login foi apagada", test: ({ state }) => !("hotfix/erro-login" in state.branches) },
+    ],
+    solution: [
+      "git switch -c hotfix/erro-login",
+      "touch corrige.md",
+      "git add corrige.md",
+      'git commit -m "Corrige erro de login"',
+      "git switch main",
+      "git merge --no-ff hotfix/erro-login",
+      "git switch develop",
+      "git merge --no-ff hotfix/erro-login",
+      "git branch -d hotfix/erro-login",
+    ],
+    hints: [
+      "O hotfix nasce de main (produção) e volta para duas branches: main e develop.",
+      "Faça o commit na hotfix, depois git switch + git merge --no-ff em main e de novo em develop. Só então apague a hotfix.",
+      'Digite git switch -c hotfix/erro-login, touch corrige.md, git add corrige.md, git commit -m "Corrige erro de login", git switch main, git merge --no-ff hotfix/erro-login, git switch develop, git merge --no-ff hotfix/erro-login e git branch -d hotfix/erro-login.',
+    ],
+  },
+
+  // Sincronização com remoto (push e pull)
+  {
+    id: "sincronizacao-remoto-1",
+    conceptId: "sincronizacao-remoto",
+    kind: "terminal",
+    prompt:
+      "O projeto tem um commit local. Conecte-o ao remoto https://github.com/ramo/projeto.git com o nome origin e envie a branch main, guardando o vínculo com -u. Confira o endereço com git remote -v.",
+    initialState: { ...branchBase, hosted: {} },
+    checks: [
+      { description: "O remoto origin foi configurado", test: ({ state }) => state.origin === REMOTE_URL },
+      { description: "A branch main chegou ao remoto", test: ({ state }) => state.hosted[REMOTE_URL]?.branches.main === state.branches.main },
+      { description: "A main local ficou vinculada à origin/main", test: ({ state }) => state.upstream.includes("main") },
+      { description: "Você conferiu o remoto com git remote -v", test: (ctx) => ran(ctx, "git remote -v") },
+    ],
+    solution: [`git remote add origin ${REMOTE_URL}`, "git push -u origin main", "git remote -v"],
+    hints: [
+      "São dois passos: primeiro conectar o remoto, depois enviar os commits.",
+      "git remote add origin <url> conecta; git push -u origin main envia e vincula a branch.",
+      `Digite git remote add origin ${REMOTE_URL}, git push -u origin main e git remote -v.`,
+    ],
+  },
+  {
+    id: "sincronizacao-remoto-2",
+    conceptId: "sincronizacao-remoto",
+    kind: "terminal",
+    prompt:
+      "Sua colega enviou um commit para o remoto e você ainda não o tem. Traga-o para o seu projeto e confira com git log --oneline.",
+    initialState: linkedBehind,
+    checks: [
+      { description: "O commit da colega chegou (contato.md)", test: ({ state }) => "contato.md" in tipFiles(state, "main") },
+      { description: "Sua main está igual à main do remoto", test: ({ state }) => state.branches.main === state.hosted[REMOTE_URL]?.branches.main },
+      { description: "Você conferiu o histórico com git log --oneline", test: (ctx) => ran(ctx, "git log --oneline") },
+    ],
+    solution: ["git pull", "git log --oneline"],
+    hints: [
+      "Receber commits do remoto é o caminho contrário de git push.",
+      "git pull traz os commits novos da branch vinculada.",
+      "Digite git pull e depois git log --oneline.",
+    ],
+  },
+  {
+    id: "sincronizacao-remoto-3",
+    conceptId: "sincronizacao-remoto",
+    kind: "terminal",
+    prompt:
+      "Você fez um commit local (meu.md), mas sua colega enviou outro antes. Tente enviar com git push e leia o erro. Depois traga o trabalho dela com git pull e envie de novo.",
+    initialState: replayFrom(linkedBehind, "touch meu.md", "git add meu.md", 'git commit -m "Adiciona meu.md"'),
+    checks: [
+      { description: "Seu commit chegou ao remoto", test: ({ state }) => state.hosted[REMOTE_URL]?.branches.main === state.branches.main },
+      { description: "O trabalho da colega está no seu projeto (contato.md)", test: ({ state }) => "contato.md" in tipFiles(state, "main") },
+      { description: "O seu trabalho continua no projeto (meu.md)", test: ({ state }) => "meu.md" in tipFiles(state, "main") },
+    ],
+    solution: ["git pull", "git push"],
+    hints: [
+      "O remoto recusa o envio quando tem commits que você ainda não tem.",
+      "Primeiro traga os commits dela com git pull; o Git junta as duas linhas num merge. Depois envie.",
+      "Digite git pull e depois git push.",
+    ],
+  },
+
+  // git worktree
+  {
+    id: "git-worktree-1",
+    conceptId: "git-worktree",
+    kind: "terminal",
+    prompt:
+      "Você precisa corrigir um bug sem mexer na pasta onde está trabalhando. Crie uma árvore de trabalho em ../projeto-hotfix com a nova branch hotfix e confira com git worktree list.",
+    initialState: branchBase,
+    checks: [
+      { description: "A pasta projeto-hotfix foi criada como árvore de trabalho", test: ({ state }) => state.worktrees.some((t) => t.path === "projeto-hotfix") },
+      { description: "A branch hotfix existe", test: ({ state }) => "hotfix" in state.branches },
+      { description: "A pasta atual continua em main", test: ({ state }) => state.head === "main" && state.cwd === "projeto" },
+      { description: "Você listou as árvores com git worktree list", test: (ctx) => ran(ctx, "git worktree list") },
+    ],
+    solution: ["git worktree add ../projeto-hotfix -b hotfix", "git worktree list"],
+    hints: [
+      "git worktree add abre outra pasta ligada ao mesmo repositório.",
+      "Use -b para criar a branch junto: git worktree add <pasta> -b <branch>.",
+      "Digite git worktree add ../projeto-hotfix -b hotfix e depois git worktree list.",
+    ],
+  },
+  {
+    id: "git-worktree-2",
+    conceptId: "git-worktree",
+    kind: "terminal",
+    prompt:
+      "A árvore ../projeto-hotfix já existe. Entre nela com cd, crie corrige.md, prepare e faça commit. Depois volte para ../projeto e use git log --oneline --all para ver que o commit está só na hotfix.",
+    initialState: worktreeBase,
+    checks: [
+      { description: "A hotfix tem um commit novo", test: ({ state }) => state.branches.hotfix !== state.branches.main && "corrige.md" in tipFiles(state, "hotfix") },
+      { description: "main continua no commit anterior", test: ({ state }) => state.branches.main === worktreeBase.branches.main },
+      { description: "Você voltou para a pasta projeto", test: ({ state }) => state.cwd === "projeto" },
+      { description: "Você conferiu o histórico com git log --oneline --all", test: (ctx) => ran(ctx, "git log --oneline --all") },
+    ],
+    solution: ["cd ../projeto-hotfix", "touch corrige.md", "git add corrige.md", 'git commit -m "Corrige o bug"', "cd ../projeto", "git log --oneline --all"],
+    hints: [
+      "Cada árvore de trabalho é uma pasta: use cd para entrar nela e depois para voltar.",
+      "Dentro da projeto-hotfix o fluxo é o de sempre: touch, git add e git commit.",
+      'Digite cd ../projeto-hotfix, touch corrige.md, git add corrige.md, git commit -m "Corrige o bug", cd ../projeto e git log --oneline --all.',
+    ],
+  },
+  {
+    id: "git-worktree-3",
+    conceptId: "git-worktree",
+    kind: "terminal",
+    prompt:
+      "A correção já está commitada na hotfix. Em main, integre a hotfix com git merge, remova a árvore ../projeto-hotfix com git worktree remove e apague a branch hotfix.",
+    initialState: worktreeFixed,
+    checks: [
+      { description: "main recebeu a correção (corrige.md)", test: ({ state }) => "corrige.md" in tipFiles(state, "main") },
+      { description: "A árvore projeto-hotfix foi removida", test: ({ state }) => state.worktrees.length === 0 },
+      { description: "A branch hotfix foi apagada", test: ({ state }) => !("hotfix" in state.branches) },
+    ],
+    solution: ["git merge hotfix", "git worktree remove ../projeto-hotfix", "git branch -d hotfix"],
+    hints: [
+      "A ordem importa: integre primeiro; só dá para apagar a branch quando ela não está aberta numa pasta.",
+      "git merge hotfix, depois git worktree remove <pasta> e por último git branch -d hotfix.",
+      "Digite git merge hotfix, git worktree remove ../projeto-hotfix e git branch -d hotfix.",
     ],
   },
 ];

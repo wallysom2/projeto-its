@@ -74,7 +74,7 @@ export function Inicio({ state, dispatch }: { state: AppState; dispatch: (a: Act
             <section className="flex flex-col gap-3 rounded-2xl bg-accent-tint p-6">
               <span className="rm-eyebrow text-accent!">Tudo consolidado</span>
               <p className="m-0 text-[15px] leading-6">
-                Os {MVP.length} conceitos desta versão estão com 80 ou mais. Branch, merge, remoto, GitFlow e git worktree chegam nas próximas versões.
+                Os {MVP.length} conceitos do tutor estão com 80 ou mais. Você pode praticar qualquer um de novo pelo mapa.
               </p>
               <div>
                 <button type="button" className="rm-btn rm-btn--primary rm-btn--lg" onClick={() => dispatch({ type: "end" })}>

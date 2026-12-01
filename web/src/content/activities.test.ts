@@ -6,7 +6,17 @@ import { ACTIVITIES, activitiesFor } from "./activities";
 import { CONCEPT_INTROS } from "./intros";
 import type { CommandEntry, TerminalActivity } from "./types";
 
-const COMMAND_CONCEPTS = new Set(["git-init-clone", "git-status", "git-add", "git-commit", "branch"]);
+const COMMAND_CONCEPTS = new Set([
+  "git-init-clone",
+  "git-status",
+  "git-add",
+  "git-commit",
+  "branch",
+  "git-merge",
+  "gitflow",
+  "sincronizacao-remoto",
+  "git-worktree",
+]);
 const terminal = ACTIVITIES.filter((a): a is TerminalActivity => a.kind === "terminal");
 
 function play(activity: TerminalActivity, commands: readonly string[]) {
@@ -82,5 +92,29 @@ describe("conteúdo das atividades (spec 04)", () => {
   it("comandos com erro não contam como verificação de git status", () => {
     const activity = terminal.find((a) => a.id === "git-init-2")!;
     expect(play(activity, ["git status", "git init"]).outcome).toBe("partial");
+  });
+
+  it("clone: o estudante copia o projeto remoto e confere o histórico", () => {
+    const activity = terminal.find((a) => a.id === "git-init-3")!;
+    expect(play(activity, ["git clone https://github.com/ramo/projeto.git"]).outcome).toBe("partial");
+    expect(play(activity, ["git init"]).outcome).toBe("error"); // criar um repositório vazio não é clonar
+  });
+
+  it("merge: fast-forward não cria commit de merge, três vias cria", () => {
+    const ff = terminal.find((a) => a.id === "git-merge-1")!;
+    expect(play(ff, ["git merge --no-ff feature/login", "git log --oneline"]).outcome).toBe("partial");
+    const three = terminal.find((a) => a.id === "git-merge-2")!;
+    expect(play(three, ["git merge feature/login"]).checks.map((c) => c.passed)).toEqual([true, true, true, false]);
+  });
+
+  it("push rejeitado: só o pull seguido do push resolve", () => {
+    const activity = terminal.find((a) => a.id === "sincronizacao-remoto-3")!;
+    expect(play(activity, ["git push"]).outcome).not.toBe("correct");
+    expect(play(activity, ["git pull"]).outcome).toBe("partial");
+  });
+
+  it("worktree: apagar a branch antes de remover a pasta falha e não conta", () => {
+    const activity = terminal.find((a) => a.id === "git-worktree-3")!;
+    expect(play(activity, ["git merge hotfix", "git branch -d hotfix"]).outcome).toBe("partial");
   });
 });

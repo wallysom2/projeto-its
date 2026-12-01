@@ -42,6 +42,7 @@ const BASE_DONE = {
   git: 90,
   "repositorio-git": 90,
   "repositorio-local": 90,
+  "repositorio-remoto": 90,
   "diretorio-trabalho": 90,
 } as const;
 

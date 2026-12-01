@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Effect } from "@/simulator/commands";
-import { headSnapshot, type RepoState } from "@/simulator/repo";
+import { headSnapshot, type RemoteRepo, type RepoState } from "@/simulator/repo";
 import { PacketLayer } from "../stage/packets";
 import { type Area, AREA_LABEL, stagedPaths, stageStats, type StagePlan, TERMINAL } from "../stage/stageModel";
 
@@ -54,6 +54,12 @@ function flyFrom(node: Element, from: DOMRect) {
   );
 }
 
+/** Repositório hospedado que a coluna remota mostra: o origin ou, antes de conectar, o único que existe. */
+export function remoteToShow(repo: RepoState): RemoteRepo | null {
+  if (repo.origin) return repo.hosted[repo.origin] ?? { url: repo.origin, commits: [], branches: {} };
+  return Object.values(repo.hosted)[0] ?? null;
+}
+
 /** Chips de estado do palco: arquivos, preparados, commits e árvore limpa. */
 function StageChips({ repo }: { repo: RepoState }) {
   const s = stageStats(repo);
@@ -83,6 +89,12 @@ function StageChips({ repo }: { repo: RepoState }) {
         <li className={`${chip} stage-chip--warn`}>
           <span>Repositório?</span>
           <b>não</b>
+        </li>
+      )}
+      {s.initialized && (repo.origin || Object.keys(repo.hosted).length > 0) && (
+        <li className={`${chip} ${repo.origin ? "stage-chip--ok" : "stage-chip--warn"}`}>
+          <span>Remoto</span>
+          <b>{repo.origin ? "origin" : "não"}</b>
         </li>
       )}
     </ul>
@@ -157,6 +169,8 @@ export function GitAreas({
   const work = Object.keys(repo.workingDir).sort();
   const staged = stagedPaths(repo);
   const commits = [...repo.commits].reverse();
+  const remote = remoteToShow(repo);
+  const remoteCommits = remote ? [...remote.commits].reverse() : [];
   const emptyText = "só existe depois do git init";
   const areaClass = (area: Area) => (focus && focus !== area ? "stage-dim" : focus === area ? "stage-focus" : "");
   const minH = compact ? { minHeight: 132 } : undefined;
@@ -180,7 +194,7 @@ export function GitAreas({
         </div>
       )}
 
-      <div ref={gridRef} className="rm-areas" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }} role="group" aria-label={label}>
+      <div ref={gridRef} className="rm-areas" style={{ gridTemplateColumns: `repeat(${remote ? 4 : 3}, minmax(0, 1fr))` }} role="group" aria-label={label}>
         <section className={`rm-area rm-area--work ${areaClass("work")}`} style={minH} data-k="col:work" aria-label="Diretório de trabalho">
           <header>
             <span className="rm-label">Diretório de trabalho</span>
@@ -227,7 +241,10 @@ export function GitAreas({
           {repo.initialized && commits.length === 0 && <p className="rm-area-empty">nenhum commit ainda</p>}
           {commits.map((c) => {
             const files = Object.keys(c.snapshot).length;
-            const refs = Object.entries(repo.branches).filter(([, id]) => id === c.id).map(([name]) => name);
+            const refs = [
+              ...Object.entries(repo.branches).filter(([, id]) => id === c.id).map(([name]) => name),
+              ...Object.entries(repo.tracking).filter(([, id]) => id === c.id).map(([name]) => `origin/${name}`),
+            ];
             return (
               <div key={c.id} data-k={`repo:${c.id}`} className="rm-commit">
                 <b>
@@ -240,12 +257,44 @@ export function GitAreas({
                 </b>
                 <span>{c.message}</span>
                 <small>
+                  {c.mergeParentId ? "merge · " : ""}
                   {files} {files === 1 ? "arquivo" : "arquivos"}
                 </small>
               </div>
             );
           })}
         </section>
+
+        {remote && (
+          <section className={`rm-area rm-area--remote ${areaClass("remote")}`} style={minH} data-k="col:remote" aria-label="Repositório remoto">
+            <header>
+              <span className="rm-label">Repositório remoto</span>
+              <small title={remote.url}>{repo.origin ? "origin" : "na internet"}</small>
+            </header>
+            {remoteCommits.length === 0 && <p className="rm-area-empty">repositório vazio no servidor</p>}
+            {remoteCommits.map((c) => {
+              const files = Object.keys(c.snapshot).length;
+              const refs = Object.entries(remote.branches).filter(([, id]) => id === c.id).map(([name]) => name);
+              return (
+                <div key={c.id} data-k={`remote:${c.id}`} className="rm-commit">
+                  <b>
+                    {c.id}
+                    {refs.map((name) => (
+                      <span key={name} className="ml-auto text-[9px] font-bold">
+                        {name}
+                      </span>
+                    ))}
+                  </b>
+                  <span>{c.message}</span>
+                  <small>
+                    {c.mergeParentId ? "merge · " : ""}
+                    {files} {files === 1 ? "arquivo" : "arquivos"}
+                  </small>
+                </div>
+              );
+            })}
+          </section>
+        )}
       </div>
 
       {/* Camadas do palco animado: linhas e bolinhas (SVG) e etiquetas (HTML). */}

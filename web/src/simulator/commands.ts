@@ -463,7 +463,6 @@ function gitLog(state: RepoState, args: string[]): RunResult {
 // ---------------------------------------------------------------------------
 
 const short = (id: string | null) => id ?? "0000000";
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const commitOf = (state: RepoState, id: string | null): Commit | null => (id ? state.commits.find((c) => c.id === id) ?? null : null);
 const snapshotOf = (state: RepoState, id: string | null): Snapshot => commitOf(state, id)?.snapshot ?? {};

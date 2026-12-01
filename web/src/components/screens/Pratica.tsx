@@ -14,6 +14,9 @@ import { walkthroughFor } from "../walkthrough";
 import { focusFor } from "../stage/stageModel";
 import type { Action, AppState } from "../appState";
 
+/** Conceitos em que o grafo de branches ajuda a ver o efeito dos comandos. */
+const GRAPH_CONCEPTS = new Set<string>(["branch", "git-merge", "gitflow", "sincronizacao-remoto", "git-worktree"]);
+
 interface Props {
   state: AppState;
   activity: Activity;
@@ -108,7 +111,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
       <>
         <Terminal
           key={state.activityKey}
-          title={state.repo.initialized ? `~/projeto (${state.repo.head})` : "~/projeto"}
+          title={state.repo.initialized ? `~/${state.repo.cwd} (${state.repo.head})` : `~/${state.repo.cwd}`}
           lines={state.lines}
           history={state.commands.map((command) => command.input)}
           enabled={!progress.solved}
@@ -123,7 +126,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           caption={state.caption}
           stage={state.stage}
           focus={focusFor(activity.conceptId)}
-          showBranchGraph={activity.conceptId === "branch"}
+          showBranchGraph={GRAPH_CONCEPTS.has(activity.conceptId)}
         />
         {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
         {reviewOffer}
