@@ -4,7 +4,7 @@
 
 - **Prioridade:** P1 (MVP)
 - **Status:** aprovada — comportamento atualizado; validação pendente
-- **Decisões relacionadas:** D-015, D-017, D-018, D-020, D-021, D-023, D-024, D-026
+- **Decisões relacionadas:** D-015, D-017, D-018, D-020, D-021, D-023, D-024, D-026, D-034
 
 ## Objetivo
 
@@ -18,11 +18,15 @@ graduais ou as regras do modelo do aluno.
 - A conversa é a interface principal de ensino e prática, inclusive no início de uma sessão.
 - O material de ensino vem de `CONCEPT_INTROS` e `PRESENTATIONS` e aparece como mensagem
   do tutor no chat, sem chamada de IA.
-- A Gemini Developer API é usada somente para responder perguntas abertas digitadas pelo
+- Um modelo de IA é usado somente para responder perguntas abertas digitadas pelo
   estudante, por um endpoint server-side.
-- A chave é lida de `GEMINI_API_KEY` e nunca enviada ao navegador.
-- O modelo padrão é `gemini-3.8-flash`; `GEMINI_MODEL` permite configurar outro modelo
-  disponibilizado à conta.
+- O provedor é escolhido por `TUTOR_PROVIDER`: `openai` (padrão, Responses API) ou `gemini`
+  (Gemini Developer API). O prompt, o material da aula e as regras são os mesmos nos dois.
+- A chave é lida de `OPENAI_API_KEY` ou `GEMINI_API_KEY`, conforme o provedor, e nunca é
+  enviada ao navegador.
+- OpenAI: modelo padrão `gpt-6-luna` com esforço de raciocínio `low`, configuráveis por
+  `OPENAI_MODEL` e `OPENAI_REASONING_EFFORT`; as respostas são pedidas com `store: false`.
+- Gemini: modelo padrão `gemini-3.8-flash`, configurável por `GEMINI_MODEL`.
 - A atividade atual e o estado de aprendizagem continuam controlados pelo tutor.
 
 ## Jornada do usuário
@@ -58,7 +62,7 @@ graduais ou as regras do modelo do aluno.
 - A questão apresentada deve vir do catálogo de atividades e da seleção determinística da
   sessão; a IA não cria perguntas, alternativas ou gabaritos.
 - Antes da atividade, a aplicação envia a mensagem de ensino usando o material oficial do
-  conceito, sem chamada à Gemini. O estudante escolhe quando iniciar o questionário.
+  conceito, sem chamada ao modelo de IA. O estudante escolhe quando iniciar o questionário.
 - Sugestões de assunto só incluem conceitos anteriores do MVP que já foram apresentados; são
   identificadas como revisão e não iniciam outra etapa.
 - Alternativas e envio de resposta de múltipla escolha ficam dentro do espaço do chat. A
@@ -98,10 +102,13 @@ nem as dicas fechadas. Nada é salvo no servidor ou no cliente após a atividade
 
 ## Tratamento de erros e limites
 
-- `GEMINI_API_KEY` ausente: retornar erro de configuração explícito.
-- Entrada inválida ou acima do limite: rejeitar antes de chamar a Gemini.
+- `TUTOR_PROVIDER` desconhecido ou chave do provedor ausente: retornar erro de configuração
+  explícito.
+- Entrada inválida ou acima do limite: rejeitar antes de chamar o provedor.
 - Chave inválida ou sem permissão: informar problema de autenticação/configuração.
-- Cota excedida: informar indisponibilidade temporária e permitir tentar novamente.
+- Cota excedida: informar indisponibilidade temporária e permitir tentar novamente. Na
+  OpenAI, diferenciar créditos esgotados (`insufficient_quota`) de excesso de requisições.
+- Resposta cortada pelo limite de tokens: tratar como incompleta e pedir nova tentativa.
 - Falha de rede, resposta inválida ou erro upstream: informar falha sem expor chave,
   cabeçalhos, prompt interno ou detalhes sensíveis.
 - Respostas do agente podem conter erros; o avaliador do sistema continua sendo a fonte
@@ -140,13 +147,13 @@ verificada pelo avaliador determinístico existente
 ### Cenário: API recusa conceito futuro
 - Dado que o contexto da etapa atual é "Git"
 - Quando uma solicitação tenta usar "git add" como assunto de ensino
-- Então a API rejeita a solicitação sem chamar a Gemini API
+- Então a API rejeita a solicitação sem chamar o provedor de IA
 
-### Cenário: aula oficial enviada no chat sem Gemini
+### Cenário: aula oficial enviada no chat sem IA
 - Dado que o estudante abre uma etapa
 - Quando o chat é exibido
 - Então apresenta introdução, resumo, mudanças, exemplo e reflexão cadastrados
-- E nenhuma chamada à Gemini é feita para enviar essa mensagem
+- E nenhuma chamada ao provedor de IA é feita para enviar essa mensagem
 
 ### Cenário: dica pedida no chat
 - Dado que há dicas restantes para a atividade
@@ -161,12 +168,12 @@ verificada pelo avaliador determinístico existente
 dicas ainda fechadas
 
 ### Cenário: segredo server-side
-- Dado que `GEMINI_API_KEY` está configurada
+- Dado que a chave do provedor está configurada
 - Quando o navegador envia uma mensagem ao endpoint do tutor
 - Então a chave não aparece no bundle cliente nem na resposta HTTP
 
 ### Cenário: sem chave configurada
-- Dado que `GEMINI_API_KEY` está ausente
+- Dado que a chave do provedor escolhido está ausente
 - Quando o estudante envia uma mensagem
 - Então recebe uma indicação clara para configurar a variável, sem resposta simulada
 
@@ -176,7 +183,7 @@ dicas ainda fechadas
 - Então a interface bloqueia o envio e informa o limite
 
 ### Cenário: falha ou cota excedida
-- Dado que a Gemini API retorna erro ou não está disponível
+- Dado que o provedor de IA retorna erro ou não está disponível
 - Quando o estudante envia uma mensagem
 - Então o chat informa que o tutor de conversa está indisponível, preserva o texto para
   nova tentativa e mantém o material e o questionário acessíveis sem alterar o modelo do aluno
