@@ -119,8 +119,8 @@ describe("próximo passo e blocos (spec 04, D-020)", () => {
       }
     }
     expect(candidateConcepts(s)).toEqual([]);
-    expect(exercises).toBe(12 * 6); // 6 acertos de +15 por conceito para chegar a 80
-    expect(blocks).toBe(12 * 2);
+    expect(exercises).toBe(13 * 6); // 6 acertos de +15 por conceito para chegar a 80
+    expect(blocks).toBe(13 * 2);
   });
 
   it("marca a apresentação como vista", () => {

@@ -169,6 +169,18 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
     },
     reflect: "Em uma frase: por que teste.js não entrou no commit?",
   },
+  branch: {
+    headline: "Uma branch é um ponteiro para um commit",
+    syntax: "git branch <nome> · git switch <nome> · git switch -c <nome>",
+    summary: "Uma branch cria uma linha de trabalho sem copiar o projeto. Commits novos avançam apenas o ponteiro da branch ativa.",
+    changes: "O grafo mostra novos nomes apontando para commits e o HEAD na branch atual",
+    unchanged: "Os commits já existentes e as outras branches",
+    demo: {
+      before: replay({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"'),
+      command: "git branch feature/login",
+    },
+    reflect: "Em uma frase: quando você cria uma branch, o que muda no histórico?",
+  },
 };
 
 export function getPresentation(conceptId: ConceptId): Presentation {

@@ -1,7 +1,7 @@
 // Atividades do MVP (spec 04). Múltipla escolha nos conceitos introdutórios e tarefas de
 // terminal nos conceitos de comando (D-018).
 import type { ConceptId } from "@/domain/concepts";
-import { replay } from "@/simulator/commands";
+import { replay, run } from "@/simulator/commands";
 import { computeStatus, headSnapshot, type RepoState } from "@/simulator/repo";
 import type { Activity, ChoiceActivity, CheckContext, Hints, TerminalActivity } from "./types";
 
@@ -50,6 +50,20 @@ const nothingPending = (s: RepoState) => {
   const { modified, untracked } = computeStatus(s);
   return modified.length === 0 && untracked.length === 0;
 };
+
+const branchBase = build({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"');
+const branchCreated = run(branchBase, "git branch feature/login").state;
+const branchWithCommit = build(
+  { "README.md": "# Projeto" },
+  "git init",
+  "git add .",
+  'git commit -m "Primeira versão"',
+  "git branch feature/login",
+  "git switch feature/login",
+  "touch login.md",
+  "git add login.md",
+  'git commit -m "Adiciona tela de login"',
+);
 
 // ---------------------------------------------------------------------------
 // Múltipla escolha
@@ -740,6 +754,64 @@ const TERMINAL_ACTIVITIES: TerminalActivity[] = [
       "Lembre-se do caminho: preparar, depois gravar.",
       "A mudança precisa passar por git add antes do git commit.",
       'Digite git add README.md, git commit -m "Melhora o README" e git log.',
+    ],
+  },
+  // Branch: criar um ponteiro, trabalhar nele e comparar com main.
+  {
+    id: "branch-1",
+    conceptId: "branch",
+    kind: "terminal",
+    prompt: "Crie a branch feature/login a partir do commit atual. Depois rode git branch e observe que a branch nova aponta para o mesmo commit, mas o HEAD continua em main.",
+    initialState: branchBase,
+    checks: [
+      { description: "A branch feature/login foi criada", test: ({ state }) => "feature/login" in state.branches },
+      { description: "As duas branches apontam para o mesmo commit", test: ({ state }) => state.branches["feature/login"] === state.branches.main },
+      { description: "O HEAD continuou em main", test: ({ state }) => state.head === "main" },
+      { description: "O estudante listou os ponteiros com git branch", test: (ctx) => ran(ctx, "git branch") },
+    ],
+    solution: ["git branch feature/login", "git branch"],
+    hints: [
+      "Uma branch nova começa no commit em que você está.",
+      "Use git branch seguido do nome feature/login.",
+      "Digite git branch feature/login e depois git branch para listar os ponteiros.",
+    ],
+  },
+  {
+    id: "branch-2",
+    conceptId: "branch",
+    kind: "terminal",
+    prompt: "Mude para feature/login, crie login.md, prepare o arquivo e grave um commit. Veja no grafo que só o ponteiro da branch feature avançou.",
+    initialState: branchCreated,
+    checks: [
+      { description: "O HEAD está em feature/login", test: ({ state }) => state.head === "feature/login" },
+      { description: "O novo commit foi criado na branch feature/login", test: ({ state }) => state.commits.at(-1)?.branch === "feature/login" },
+      { description: "main manteve o commit anterior", test: ({ state }) => state.branches.main === branchBase.branches.main },
+      { description: "login.md entrou no commit da feature", test: ({ state }) => "login.md" in headSnapshot(state) },
+    ],
+    solution: ["git switch feature/login", "touch login.md", "git add login.md", 'git commit -m "Adiciona tela de login"'],
+    hints: [
+      "Antes de criar o commit, confira em qual branch o HEAD está.",
+      "Troque para feature/login; depois crie e prepare login.md.",
+      'Use git switch feature/login, touch login.md, git add login.md e git commit -m "Adiciona tela de login".',
+    ],
+  },
+  {
+    id: "branch-3",
+    conceptId: "branch",
+    kind: "terminal",
+    prompt: "Volte para main. Liste as branches e consulte git log --oneline --all. Compare os ponteiros: o commit de login deve continuar só em feature/login.",
+    initialState: branchWithCommit,
+    checks: [
+      { description: "O HEAD voltou para main", test: ({ state }) => state.head === "main" },
+      { description: "As duas branches apontam para commits diferentes", test: ({ state }) => Boolean(state.branches.main && state.branches["feature/login"] && state.branches.main !== state.branches["feature/login"]) },
+      { description: "O estudante listou as branches", test: (ctx) => ran(ctx, "git branch") },
+      { description: "O estudante consultou todo o histórico", test: (ctx) => ran(ctx, "git log --oneline --all") },
+    ],
+    solution: ["git switch main", "git branch", "git log --oneline --all"],
+    hints: [
+      "O comando de troca não apaga nem move o ponteiro da feature.",
+      "Mude para main, liste os ponteiros e peça ao log todas as branches.",
+      "Digite git switch main, git branch e git log --oneline --all.",
     ],
   },
 ];

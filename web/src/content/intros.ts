@@ -18,6 +18,8 @@ export const CONCEPT_INTROS: Partial<Record<ConceptId, string>> = {
     "Um commit é uma fotografia do projeto gravada no histórico. Ele guarda o conteúdo que estava na staging area, uma mensagem que explica a mudança, o autor, a data e uma ligação com o commit anterior. Cada commit tem um identificador único (hash), como a1b2c3d.",
   historico:
     "O histórico de commits é a sequência de commits do projeto, cada um apontando para o anterior. Ele conta o que mudou, quando e por quê. HEAD indica o commit em que você está agora. Boas mensagens de commit tornam o histórico fácil de entender.",
+  branch:
+    "Uma branch é um ponteiro leve para um commit. Criar uma branch abre uma linha de trabalho separada sem copiar os arquivos nem alterar a branch atual. Use git branch para criar e git switch para mudar; ao criar commits, só o ponteiro da branch ativa avança.",
   "git-init-clone":
     "git init transforma a pasta atual num repositório Git, criando a pasta .git. Os arquivos que já estavam na pasta não entram no histórico automaticamente: continuam não rastreados até você usar git add e git commit. (git clone, que copia um repositório remoto, será visto depois.)",
   "git-status":

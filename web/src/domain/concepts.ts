@@ -52,7 +52,7 @@ export const CONCEPTS: readonly Concept[] = [
   { id: "git-status", label: "git status", level: 2, prerequisites: ["diretorio-trabalho", "staging-area"], inMvp: true },
   { id: "git-add", label: "git add", level: 2, prerequisites: ["staging-area"], inMvp: true },
   { id: "git-commit", label: "git commit", level: 2, prerequisites: ["commit", "historico"], inMvp: true },
-  { id: "branch", label: "Branch", level: 2, prerequisites: ["historico"], inMvp: false },
+  { id: "branch", label: "Branch", level: 2, prerequisites: ["historico"], inMvp: true },
   { id: "git-merge", label: "git merge", level: 3, prerequisites: ["branch"], inMvp: false },
   { id: "gitflow", label: "GitFlow", level: 3, prerequisites: ["branch", "git-merge"], inMvp: false },
   {

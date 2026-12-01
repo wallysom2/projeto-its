@@ -20,7 +20,7 @@ como mediação) e a carga cognitiva (uma coisa por vez).
     Repositório Git, Repositório local, Diretório de trabalho, Staging area, Commit,
     Histórico de commits.
   - **Tarefa de terminal:** conceitos de comando — `git init`, `git status`, `git add`,
-    `git commit`.
+    `git commit` e Branch (`git branch`, `git switch`).
 - Cada conceito do MVP tem de 2 a 3 atividades no 1º incremento. Para chegar a 80 sem dicas
   são precisos 6 acertos, então as atividades de um conceito podem se repetir.
 

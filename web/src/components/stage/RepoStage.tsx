@@ -5,6 +5,7 @@ import type { Effect } from "@/simulator/commands";
 import type { RepoState } from "@/simulator/repo";
 import type { Caption } from "../captions";
 import { GitAreas } from "../ramo/GitAreas";
+import { BranchGraph } from "./BranchGraph";
 import type { Area, Change, StagePlan } from "./stageModel";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   caption: Caption | null;
   stage: { plan: StagePlan; changes: Change[] } | null;
   focus: Area | null;
+  showBranchGraph?: boolean;
 }
 
 const SIGN = {
@@ -25,7 +27,7 @@ const SIGN = {
 } as const;
 
 /** Palco do repositório na prática (spec 06): áreas animadas + "O que mudou". */
-export function RepoStage({ repo, effects, effectSeq, stageSeq, caption, stage, focus }: Props) {
+export function RepoStage({ repo, effects, effectSeq, stageSeq, caption, stage, focus, showBranchGraph = false }: Props) {
   const [replay, setReplay] = useState(0);
   const changes = stage?.changes ?? [];
 
@@ -34,6 +36,7 @@ export function RepoStage({ repo, effects, effectSeq, stageSeq, caption, stage, 
       <div className="p-3">
         <GitAreas repo={repo} effects={effects} effectSeq={effectSeq} plan={stage?.plan} playKey={`${stageSeq}-${replay}`} focus={focus} header />
       </div>
+      {showBranchGraph && <BranchGraph repo={repo} />}
       <div className={`flex flex-col gap-2.5 border-t border-line px-4 py-3.5 ${caption?.error ? "bg-danger-tint" : ""}`} aria-live="polite">
         <div className="flex items-center justify-between gap-3">
           <span className="rm-eyebrow">O que mudou</span>

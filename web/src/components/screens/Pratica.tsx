@@ -101,7 +101,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
       <>
         <Terminal
           key={state.activityKey}
-          title={state.repo.initialized ? "~/projeto (main)" : "~/projeto"}
+          title={state.repo.initialized ? `~/projeto (${state.repo.head})` : "~/projeto"}
           lines={state.lines}
           history={state.commands.map((command) => command.input)}
           enabled={!progress.solved}
@@ -116,6 +116,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           caption={state.caption}
           stage={state.stage}
           focus={focusFor(activity.conceptId)}
+          showBranchGraph={activity.conceptId === "branch"}
         />
         {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
         {reviewOffer}

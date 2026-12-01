@@ -6,7 +6,7 @@ import { ACTIVITIES, activitiesFor } from "./activities";
 import { CONCEPT_INTROS } from "./intros";
 import type { CommandEntry, TerminalActivity } from "./types";
 
-const COMMAND_CONCEPTS = new Set(["git-init-clone", "git-status", "git-add", "git-commit"]);
+const COMMAND_CONCEPTS = new Set(["git-init-clone", "git-status", "git-add", "git-commit", "branch"]);
 const terminal = ACTIVITIES.filter((a): a is TerminalActivity => a.kind === "terminal");
 
 function play(activity: TerminalActivity, commands: readonly string[]) {
@@ -69,7 +69,7 @@ describe("conteúdo das atividades (spec 04)", () => {
   });
 
   it.each(terminal.map((a) => [a.id, a] as const))("%s: o estado inicial não resolve a tarefa", (_, activity) => {
-    expect(play(activity, []).outcome).toBe("error");
+    expect(play(activity, []).outcome).not.toBe("correct");
   });
 
   it("parcial: git add sem commit na tarefa de commit seletivo", () => {

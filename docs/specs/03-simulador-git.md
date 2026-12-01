@@ -10,8 +10,8 @@
 
 Permitir que o estudante digite comandos Git num terminal didático e veja o efeito no
 repositório simulado: arquivos passando do diretório de trabalho para a staging area e
-desta para um commit. Apoia o construtivismo (prática ativa, erro como oportunidade) e a
-aprendizagem visual (D-007).
+desta para um commit, além de branches e do HEAD no histórico visual. Apoia o construtivismo
+(prática ativa, erro como oportunidade) e a aprendizagem visual (D-007).
 
 ## Contexto
 
@@ -38,8 +38,11 @@ aprendizagem visual (D-007).
 - `workingDir: Record<path, content>` — arquivos do diretório de trabalho
 - `index: Record<path, content>` — o que está na staging area (o próximo commit inteiro,
   como no Git)
-- `commits: Commit[]` com `{ id (7 caracteres, determinístico), message, snapshot }`
-- HEAD = último commit (sem branches no MVP)
+- `commits: Commit[]` com `{ id (7 caracteres, determinístico), message, snapshot, parentId, branch }`
+- `branches: Record<nome, commitId | null>` — cada nome aponta para seu commit mais recente
+- `head: string` — nome da branch ativa; HEAD acompanha o ponteiro dessa branch
+- Um commit avança apenas o ponteiro da branch ativa. Ao trocar de branch, arquivos e índice
+  refletem o snapshot para o qual a branch aponta.
 
 Estados derivados (como `git status` calcula):
 
@@ -57,7 +60,12 @@ Estados derivados (como `git status` calcula):
 | `git add <arquivo>` | Copia o arquivo do `workingDir` para o `index` | Arquivo inexistente; sem argumento |
 | `git add .` | Adiciona todos os arquivos novos ou modificados | — |
 | `git commit -m "mensagem"` | Cria commit com snapshot do `index` | Sem `-m` ou mensagem vazia; nada preparado |
-| `git log` / `git log --oneline` | Lista commits do mais recente ao mais antigo | Sem commits ainda |
+| `git log` / `git log --oneline` | Lista o histórico alcançável pela branch ativa | Sem commits ainda |
+| `git log --all` | Lista commits alcançáveis por todas as branches | Sem commits no repositório |
+| `git branch` | Lista branches locais; `*` marca a ativa | Fora de repositório |
+| `git branch <nome>` | Cria ponteiro no commit atual sem trocar o HEAD | Nome inválido ou branch já existente |
+| `git switch <nome>` | Troca para a branch e seu snapshot | Branch inexistente ou mudanças locais pendentes |
+| `git switch -c <nome>` | Cria uma branch no commit atual e já troca para ela | Nome inválido ou branch já existente |
 
 "Fora de repositório": todo comando `git` exceto `init`, executado com
 `initialized = false`, responde
@@ -79,7 +87,7 @@ criou um repositório aqui. Use git init.").
 - A saída imita o Git (em inglês, como o estudante verá na vida real). Toda mensagem de
   erro tem, logo abaixo, uma linha em português explicando o que aconteceu.
 - Comando não suportado: "Comando não reconhecido neste simulador. Digite `help`."
-- Comandos Git reais fora do MVP (ex.: `git branch`, `git push`): "Esse comando existe,
+- Comandos Git reais fora do MVP (ex.: `git merge`, `git push`): "Esse comando existe,
   mas será ensinado em outro conceito."
 
 ### Contrato
@@ -128,9 +136,16 @@ DOM, rede ou disco. Isso permite testá-lo isoladamente.
 - Quando digita `git add nada.txt`
 - Então vê `fatal: pathspec 'nada.txt' did not match any files` e a explicação
 
+### Cenário: criar uma branch e trabalhar nela
+- Dado que `main` tem um commit e o diretório está limpo
+- Quando digita `git branch feature/login`
+- Então `feature/login` aponta para o commit atual e o HEAD permanece em `main`
+- Quando troca para `feature/login` e grava um commit
+- Então só o ponteiro da feature avança e o grafo mostra as duas linhas
+
 ## Fora de escopo
 
-- Branches, merge, remoto, `git diff`, `git reset`, `git restore`, `.gitignore`.
+- Merge, remoto, `git diff`, `git reset`, `git restore`, `.gitignore`.
 - Execução de comandos reais.
 - Pastas e caminhos com subdiretórios.
 

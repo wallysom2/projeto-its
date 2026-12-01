@@ -16,7 +16,9 @@ export interface Line {
 export type Effect =
   | { type: "init" }
   | { type: "add"; paths: string[] }
-  | { type: "commit"; id: string }
+  | { type: "commit"; id: string; branch: string }
+  | { type: "branchCreate"; name: string; commitId: string | null }
+  | { type: "branchSwitch"; from: string; to: string }
   | { type: "file"; path: string }
   | { type: "clear" };
 
@@ -42,9 +44,7 @@ const fail = (state: RepoState, lines: Line[]): RunResult => ({ state, lines, ef
 
 /** Comandos Git reais que serão ensinados em outros conceitos. */
 const GIT_OUTSIDE_MVP = new Set([
-  "branch",
   "checkout",
-  "switch",
   "merge",
   "push",
   "pull",
@@ -68,7 +68,10 @@ export const HELP_TEXT = [
   "  git status                mostra o estado dos arquivos",
   "  git add <arquivo> | .     prepara arquivos para o próximo commit",
   '  git commit -m "mensagem"  grava um commit com o que está preparado',
-  "  git log [--oneline]       mostra o histórico de commits",
+  "  git log [--oneline] [--all] mostra commits da branch atual ou de todas",
+  "  git branch [nome]        lista branches ou cria uma branch",
+  "  git switch <nome>        muda para uma branch",
+  "  git switch -c <nome>     cria e muda para uma branch",
   "Comandos auxiliares:",
   "  ls                        lista os arquivos da pasta",
   "  touch <arquivo>           cria um arquivo vazio",
@@ -166,7 +169,7 @@ function runGit(state: RepoState, args: string[]): RunResult {
   if (GIT_OUTSIDE_MVP.has(sub)) {
     return fail(state, [explain(`O comando git ${sub} existe, mas será ensinado em outro conceito.`)]);
   }
-  if (!["status", "add", "commit", "log"].includes(sub)) {
+  if (!["status", "add", "commit", "log", "branch", "switch"].includes(sub)) {
     return fail(state, [
       err(`git: '${sub}' is not a git command. See 'git --help'.`),
       explain("Esse subcomando não existe ou não é suportado aqui. Digite help."),
@@ -187,20 +190,30 @@ function runGit(state: RepoState, args: string[]): RunResult {
       return gitAdd(state, rest);
     case "commit":
       return gitCommit(state, rest);
-    default:
+    case "branch":
+      return gitBranch(state, rest);
+    case "switch":
+      return gitSwitch(state, rest);
+    case "log":
       return gitLog(state, rest);
+    default:
+      return fail(state, [err(`git: '${sub}' is not supported`), explain("Digite help para ver os comandos disponíveis.")]);
   }
 }
 
 function gitInit(state: RepoState): RunResult {
   if (state.initialized) return ok(state, [out(`Reinitialized existing Git repository in ${REPO_PATH}`)]);
-  return ok({ ...state, initialized: true }, [out(`Initialized empty Git repository in ${REPO_PATH}`)], [{ type: "init" }]);
+  return ok(
+    { ...state, initialized: true, branches: { main: null }, head: "main" },
+    [out(`Initialized empty Git repository in ${REPO_PATH}`)],
+    [{ type: "init" }],
+  );
 }
 
 function gitStatus(state: RepoState): RunResult {
   const { staged, modified, untracked } = computeStatus(state);
-  const lines: Line[] = [out("On branch main")];
-  if (state.commits.length === 0) lines.push(out(""), out("No commits yet"));
+  const lines: Line[] = [out(`On branch ${state.head}`)];
+  if (!state.branches[state.head]) lines.push(out(""), out("No commits yet"));
 
   if (staged.length) {
     lines.push(out(""), out("Changes to be committed:"));
@@ -273,35 +286,115 @@ function gitCommit(state: RepoState, args: string[]): RunResult {
     ]);
   }
 
-  const parent = state.commits.at(-1);
+  const parentId = state.branches[state.head] ?? null;
   const snapshot = { ...state.index };
-  const id = commitId(parent?.id, message, snapshot);
-  const root = parent ? "" : " (root-commit)";
+  const id = commitId(parentId ?? undefined, message, snapshot);
+  const root = parentId ? "" : " (root-commit)";
   const files = staged.length === 1 ? "1 file changed" : `${staged.length} files changed`;
   return ok(
-    { ...state, commits: [...state.commits, { id, message, snapshot }] },
-    [out(`[main${root} ${id}] ${message}`), out(` ${files}`)],
-    [{ type: "commit", id }],
+    {
+      ...state,
+      commits: [...state.commits, { id, message, snapshot, parentId, branch: state.head }],
+      branches: { ...state.branches, [state.head]: id },
+    },
+    [out(`[${state.head}${root} ${id}] ${message}`), out(` ${files}`)],
+    [{ type: "commit", id, branch: state.head }],
+  );
+}
+
+function validBranchName(name: string): boolean {
+  return Boolean(name) && !name.startsWith("-") && !name.endsWith("/") && !name.includes("..") && !name.includes("//") && /^[A-Za-z0-9._/-]+$/.test(name);
+}
+
+function gitBranch(state: RepoState, args: string[]): RunResult {
+  if (args.length === 0) {
+    return ok(state, Object.keys(state.branches).sort().map((name) => out(`${name === state.head ? "* " : "  "}${name}`)));
+  }
+  const [name] = args;
+  if (args.length !== 1 || !name || !validBranchName(name)) {
+    return fail(state, [err("fatal: invalid branch name"), explain("Use git branch seguido de um nome simples, como git branch feature/login.")]);
+  }
+  if (name in state.branches) {
+    return fail(state, [err(`fatal: a branch named '${name}' already exists`), explain("Escolha outro nome ou use git switch para mudar para a branch existente.")]);
+  }
+  const commitId = state.branches[state.head] ?? null;
+  return ok(
+    { ...state, branches: { ...state.branches, [name]: commitId } },
+    [out(`Branch '${name}' created at ${commitId ?? "HEAD"}`)],
+    [{ type: "branchCreate", name, commitId }],
+  );
+}
+
+function gitSwitch(state: RepoState, args: string[]): RunResult {
+  const create = args[0] === "-c";
+  const name = create ? args[1] : args[0];
+  if (args.length !== (create ? 2 : 1) || !name || !validBranchName(name)) {
+    return fail(state, [err("usage: git switch [-c] <branch>"), explain("Use git switch feature/login ou git switch -c feature/login para criar e mudar de branch.")]);
+  }
+  if (create && name in state.branches) {
+    return fail(state, [err(`fatal: a branch named '${name}' already exists`), explain("Escolha outro nome ou use git switch para mudar para ela.")]);
+  }
+  if (!create && !(name in state.branches)) {
+    return fail(state, [err(`fatal: invalid reference: ${name}`), explain("Essa branch não existe. Crie-a com git branch ou git switch -c.")]);
+  }
+  if (!create && name === state.head) return ok(state, [out(`Already on '${name}'`)]);
+
+  const status = computeStatus(state);
+  if (!create && (status.staged.length || status.modified.length || status.untracked.length)) {
+    return fail(state, [err("error: local changes would be overwritten by checkout"), explain("Guarde ou prepare suas mudanças antes de trocar de branch.")]);
+  }
+
+  const from = state.head;
+  const commitId = create ? (state.branches[from] ?? null) : (state.branches[name] ?? null);
+  const targetSnapshot = commitId ? state.commits.find((commit) => commit.id === commitId)?.snapshot ?? {} : {};
+  const branches = create ? { ...state.branches, [name]: commitId } : state.branches;
+  const workingDir = create ? state.workingDir : targetSnapshot;
+  const index = create ? state.index : targetSnapshot;
+  const switchLine = create ? `Switched to a new branch '${name}'` : `Switched to branch '${name}'`;
+  return ok(
+    { ...state, branches, head: name, workingDir: { ...workingDir }, index: { ...index } },
+    [out(switchLine)],
+    [
+      ...(create ? [{ type: "branchCreate" as const, name, commitId }] : []),
+      { type: "branchSwitch", from, to: name },
+    ],
   );
 }
 
 function gitLog(state: RepoState, args: string[]): RunResult {
-  if (state.commits.length === 0) {
+  const all = args.includes("--all");
+  let commits = [...state.commits];
+  if (!all) {
+    const byId = new Map(state.commits.map((commit) => [commit.id, commit]));
+    const reachable: typeof state.commits = [];
+    let currentId = state.branches[state.head] ?? null;
+    while (currentId) {
+      const commit = byId.get(currentId);
+      if (!commit) break;
+      reachable.push(commit);
+      currentId = commit.parentId;
+    }
+    commits = reachable;
+  }
+  if (commits.length === 0) {
     return fail(state, [
-      err("fatal: your current branch 'main' does not have any commits yet"),
+      err(`fatal: your current branch '${state.head}' does not have any commits yet`),
       explain("O histórico está vazio. Faça o primeiro commit com git add e git commit."),
     ]);
   }
   const oneline = args.includes("--oneline");
   const lines: Line[] = [];
-  const commits = [...state.commits].reverse();
+  if (all) commits.reverse();
   commits.forEach((c, i) => {
-    const head = i === 0 ? " (HEAD -> main)" : "";
+    const refs = Object.entries(state.branches)
+      .filter(([, id]) => id === c.id)
+      .map(([name]) => `${name === state.head ? "HEAD -> " : ""}${name}`);
+    const refText = refs.length ? ` (${refs.join(", ")})` : "";
     if (oneline) {
-      lines.push(out(`${c.id}${head} ${c.message}`));
+      lines.push(out(`${c.id}${refText} ${c.message}`));
     } else {
       if (i > 0) lines.push(out(""));
-      lines.push(out(`commit ${c.id}${head}`), out(""), out(`    ${c.message}`));
+      lines.push(out(`commit ${c.id}${refText}`), out(""), out(`    ${c.message}`));
     }
   });
   return ok(state, lines);

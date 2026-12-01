@@ -6,6 +6,7 @@ import { type ConceptId, displayLabel, effectivePrerequisites, getConcept } from
 import { run } from "@/simulator/commands";
 import type { Action } from "../appState";
 import { GitAreas } from "../ramo/GitAreas";
+import { BranchGraph } from "../stage/BranchGraph";
 import { planFor } from "../stage/stageModel";
 
 /** Destaca as partes da sintaxe que o estudante troca (<arquivo>, <mensagem>). */
@@ -82,6 +83,7 @@ function Demo({ conceptId }: { conceptId: ConceptId }) {
           label="Depois do comando"
         />
       </div>
+      {conceptId === "branch" && <BranchGraph repo={showAfter ? result.state : demo.before} />}
       <button type="button" className="rm-btn rm-btn--ghost self-start" onClick={setReplay}>
         Ver a animação de novo
       </button>

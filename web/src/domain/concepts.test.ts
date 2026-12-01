@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CONCEPTS, type Concept, effectivePrerequisites, findCycle, getConcept } from "./concepts";
 
 describe("grafo de conceitos (spec 01)", () => {
-  it("tem os 18 conceitos do briefing, 12 no MVP", () => {
+  it("tem os 18 conceitos do briefing, 13 no MVP", () => {
     expect(CONCEPTS).toHaveLength(18);
-    expect(CONCEPTS.filter((c) => c.inMvp)).toHaveLength(12);
+    expect(CONCEPTS.filter((c) => c.inMvp)).toHaveLength(13);
   });
 
   it("não tem ids duplicados nem pré-requisitos inexistentes", () => {

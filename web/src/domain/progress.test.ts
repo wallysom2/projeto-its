@@ -12,7 +12,7 @@ describe("estados do grafo (spec 01)", () => {
     expect(conceptState("git", scores, unlocked)).toBe("bloqueado");
     expect(missingPrerequisites("git", scores)).toEqual([{ id: "versionamento", score: 0 }]);
     const emBreve = CONCEPTS.filter((c) => conceptState(c.id, scores, unlocked) === "em-breve");
-    expect(emBreve).toHaveLength(6);
+    expect(emBreve).toHaveLength(5);
   });
 
   it("libera um conceito quando o pré-requisito chega a 70", () => {
@@ -46,7 +46,7 @@ describe("estados do grafo (spec 01)", () => {
   });
 
   it("conceito fora do MVP fica 'em breve' mesmo com pré-requisitos atendidos", () => {
-    const scores = withScores({ historico: 100 });
-    expect(conceptState("branch", scores, updateUnlocked(scores, new Set()))).toBe("em-breve");
+    const scores = withScores({ historico: 100, branch: 100 });
+    expect(conceptState("git-merge", scores, updateUnlocked(scores, new Set()))).toBe("em-breve");
   });
 });

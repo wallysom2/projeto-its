@@ -29,9 +29,17 @@ export function captionFor(command: string, result: Pick<RunResult, "effects" | 
       case "commit":
         return {
           command: cmd,
-          text: `Nasceu o commit ${effect.id} com o que estava na staging area. Os arquivos continuam no diretório de trabalho.`,
+          text: `Nasceu o commit ${effect.id} na branch ${effect.branch}, com o que estava na staging area.`,
           error: false,
         };
+      case "branchCreate":
+        return {
+          command: cmd,
+          text: `A branch ${effect.name} foi criada como um ponteiro para ${effect.commitId ?? "o início do histórico"}.${cmd.startsWith("git switch -c") ? " O HEAD também mudou para essa nova branch." : " Você continua na branch atual."}`,
+          error: false,
+        };
+      case "branchSwitch":
+        return { command: cmd, text: `O HEAD mudou de ${effect.from} para ${effect.to}. Os commits e arquivos refletem essa branch.`, error: false };
       case "file":
         return { command: cmd, text: `${effect.path} mudou no diretório de trabalho. O Git percebe, mas ainda não guardou nada.`, error: false };
       case "clear":

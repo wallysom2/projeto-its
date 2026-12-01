@@ -95,6 +95,7 @@ function errorResponse(error: string, status: number) {
 }
 
 const SYSTEM_INSTRUCTION = `Você é um agente tutor de Git que guia a aprendizagem em uma conversa contínua, sempre em português brasileiro.
+Responda de forma concisa, em até 4 frases. Termine as frases e a resposta por completo; nunca pare no meio de uma ideia. Use Markdown simples quando ajudar a leitura, por exemplo **negrito** para destacar um termo e \`código\` para comandos.
 Na fase de ensino, explique o tema usando somente o material didático fornecido pelo sistema, com linguagem acessível, um exemplo ou analogia quando houver no material e uma pergunta curta para verificar compreensão. O estudante decide quando iniciar o questionário: indique o botão "Fazer questionário" abaixo do mapa, sem iniciar a atividade por conta própria nem pressionar por uma resposta positiva.
 Na conversa durante a atividade, ajude a raciocinar uma etapa por vez. Quando perceber dúvida ou dificuldade, diga naturalmente "Precisa de uma dica? Use o botão Preciso de uma dica no chat."; as dicas oficiais são mostradas pela aplicação, não as invente nem antecipe dicas fechadas.
 A pergunta e as alternativas do exercício são fornecidas pelo sistema. Não crie outro questionário, não revele resposta correta ou gabarito, não diga que executou comandos e não avalie oficialmente a resposta. A avaliação determinística pertence à aplicação.
@@ -195,7 +196,7 @@ export async function POST(request: Request) {
           })),
           { role: "user", parts: [{ text: message.trim() }] },
         ],
-        generationConfig: { temperature: 0.5, maxOutputTokens: 512 },
+        generationConfig: { temperature: 0.35, maxOutputTokens: 800 },
       }),
     });
   } catch {
@@ -231,6 +232,10 @@ export async function POST(request: Request) {
     return errorResponse("A Gemini API não retornou uma resposta de texto válida.", 502);
   }
 
+  if (candidate.finishReason === "MAX_TOKENS") {
+    return errorResponse("A resposta do tutor ficou incompleta. Tente perguntar de forma mais específica.", 502);
+  }
+
   const reply = candidate.content.parts
     .filter((part): part is { text: string } => isRecord(part) && typeof part.text === "string")
     .map((part) => part.text)
@@ -238,5 +243,8 @@ export async function POST(request: Request) {
     .trim();
 
   if (!reply) return errorResponse("O tutor não gerou uma resposta de texto. Tente novamente.", 502);
+  if (!/[.!?…][”’'"`)\]]?$/.test(reply)) {
+    return errorResponse("A resposta do tutor chegou incompleta. Tente enviar a pergunta novamente.", 502);
+  }
   return NextResponse.json({ reply });
 }

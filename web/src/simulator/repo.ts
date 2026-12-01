@@ -6,6 +6,8 @@ export interface Commit {
   id: string;
   message: string;
   snapshot: Snapshot;
+  parentId: string | null;
+  branch: string;
 }
 
 export interface RepoState {
@@ -14,13 +16,23 @@ export interface RepoState {
   /** Staging area: representa o próximo commit inteiro, como o índice do Git. */
   index: Snapshot;
   commits: Commit[];
+  /** Ponteiros locais: nome da branch → commit mais recente. */
+  branches: Record<string, string | null>;
+  /** Branch atualmente apontada pelo HEAD. */
+  head: string;
 }
 
 export function emptyRepo(files: Snapshot = {}): RepoState {
-  return { initialized: false, workingDir: { ...files }, index: {}, commits: [] };
+  return { initialized: false, workingDir: { ...files }, index: {}, commits: [], branches: {}, head: "main" };
+}
+
+export function headCommit(state: RepoState): Commit | null {
+  const id = state.branches[state.head];
+  return id ? state.commits.find((commit) => commit.id === id) ?? null : null;
 }
 
 export function headSnapshot(state: RepoState): Snapshot {
+  if (state.initialized) return headCommit(state)?.snapshot ?? {};
   return state.commits.at(-1)?.snapshot ?? {};
 }
 

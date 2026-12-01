@@ -26,6 +26,12 @@ export function TutorApp() {
   // O relógio só começa no navegador, para o HTML do servidor e do cliente coincidirem.
   useEffect(() => {
     dispatch({ type: "startClock", now: Date.now() });
+    const demo = new URLSearchParams(window.location.search).get("demo");
+    const branchDemo = demo === "git-branch" || window.location.pathname === "/demo/branches";
+    if (process.env.NODE_ENV === "development" && (demo === "terminal" || demo === "git-init" || branchDemo)) {
+      const conceptId = branchDemo ? "branch" : demo === "git-init" ? "git-init-clone" : "git-add";
+      dispatch({ type: "loadTerminalDemo", conceptId, now: Date.now() });
+    }
     const tick = () => setNow(Date.now());
     tick();
     const id = setInterval(tick, 15_000);

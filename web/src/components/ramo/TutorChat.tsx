@@ -63,6 +63,20 @@ function isReplyResult(value: unknown): value is { reply: string } {
   return typeof value === "object" && value !== null && "reply" in value && typeof value.reply === "string";
 }
 
+/** Exibe a formatação Markdown simples do modelo sem interpretar HTML. */
+function formatInline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-black/10 px-1 py-0.5 text-[0.92em]">{part.slice(1, -1)}</code>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    return part;
+  });
+}
+
+function FormattedText({ text }: { text: string }) {
+  return <>{text.split("\n").map((line, index) => <span key={index}>{index > 0 && <br />}{formatInline(line)}</span>)}</>;
+}
+
 async function requestTutor(
   message: string,
   mode: "teach" | "chat",
@@ -195,7 +209,7 @@ export function TutorChat({
                 aria-label="Aula oficial do tutor"
               >
                 <span className="rm-eyebrow text-accent!">Aula guiada · conteúdo oficial</span>
-                <p className="m-0 mt-3 whitespace-pre-wrap text-[15px] leading-7 text-ink">{message.text}</p>
+                <p className="m-0 mt-3 whitespace-pre-wrap text-[15px] leading-7 text-ink"><FormattedText text={message.text} /></p>
               </article>
             ) : (
               <p
@@ -204,7 +218,7 @@ export function TutorChat({
                   message.role === "user" ? "self-end bg-accent text-white" : "self-start bg-surface-sunk"
                 }`}
               >
-                {message.text}
+                <FormattedText text={message.text} />
               </p>
             ),
           )}

@@ -51,6 +51,14 @@ export function diffRepo(before: RepoState, after: RepoState): Change[] {
   for (const c of added) changes.push({ sign: "+", text: `commit ${c.id} "${c.message}"` });
   if (added.length) changes.push({ sign: "~", text: `commits ${before.commits.length} → ${after.commits.length}` });
 
+  if (Object.keys(before.branches).length > 1 || Object.keys(after.branches).length > 1) {
+    for (const [name, id] of Object.entries(after.branches)) {
+      if (!(name in before.branches)) changes.push({ sign: "+", text: `branch ${name} criada${id ? ` em ${id}` : ""}` });
+      else if (before.branches[name] !== id) changes.push({ sign: "~", text: `ponteiro ${name} avançou para ${id ?? "o início"}` });
+    }
+    if (before.head !== after.head) changes.push({ sign: "~", text: `HEAD mudou de ${before.head} para ${after.head}` });
+  }
+
   return changes;
 }
 
@@ -155,6 +163,12 @@ export function planFor(command: string, result: Pick<RunResult, "error" | "line
       const count = Math.max(1, stagedPaths(before).length);
       for (let i = 0; i < count; i++) plan.flights.push({ from: "col:stage", to: `repo:${effect.id}`, kind: "move" });
       plan.tags.push({ target: `repo:${effect.id}`, text: "commit novo", tone: "ok" });
+    } else if (effect.type === "branchCreate") {
+      plan.pulses.push("col:repo");
+      plan.tags.push({ target: "col:repo", text: `${effect.name} criada`, tone: "ok" });
+    } else if (effect.type === "branchSwitch") {
+      plan.pulses.push("col:repo");
+      plan.tags.push({ target: "col:repo", text: `HEAD → ${effect.to}`, tone: "ok" });
     } else if (effect.type === "file") {
       plan.pulses.push(`work:${effect.path}`);
       plan.tags.push({ target: `work:${effect.path}`, text: effect.path in before.workingDir ? "modificado" : "novo", tone: "warn" });

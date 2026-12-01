@@ -225,13 +225,18 @@ export function GitAreas({
           </header>
           {!repo.initialized && <p className="rm-area-empty">{emptyText}</p>}
           {repo.initialized && commits.length === 0 && <p className="rm-area-empty">nenhum commit ainda</p>}
-          {commits.map((c, i) => {
+          {commits.map((c) => {
             const files = Object.keys(c.snapshot).length;
+            const refs = Object.entries(repo.branches).filter(([, id]) => id === c.id).map(([name]) => name);
             return (
               <div key={c.id} data-k={`repo:${c.id}`} className="rm-commit">
                 <b>
                   {c.id}
-                  {i === 0 && <span className="ml-auto text-[9px] font-bold">◂ HEAD</span>}
+                  {refs.map((name) => (
+                    <span key={name} className="ml-auto text-[9px] font-bold">
+                      {name === repo.head ? `◂ HEAD · ${name}` : name}
+                    </span>
+                  ))}
                 </b>
                 <span>{c.message}</span>
                 <small>

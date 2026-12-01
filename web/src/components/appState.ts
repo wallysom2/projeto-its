@@ -1,7 +1,8 @@
 // Estado das telas da sessão (spec 05). Reducer puro: o horário vem nas ações.
 import type { CommandEntry } from "@/content/types";
-import type { ConceptId } from "@/domain/concepts";
+import { CONCEPTS, type ConceptId } from "@/domain/concepts";
 import type { EvidenceRecord } from "@/domain/studentModel";
+import { initialScores, updateUnlocked } from "@/domain/progress";
 import { type Effect, run } from "@/simulator/commands";
 import { emptyRepo, type RepoState } from "@/simulator/repo";
 import { type Evaluation, evaluateChoice, evaluateTerminal } from "@/tutor/evaluate";
@@ -63,6 +64,7 @@ export interface AppState extends TerminalUi {
 
 export type Action =
   | { type: "startClock"; now: number }
+  | { type: "loadTerminalDemo"; conceptId: "git-init-clone" | "git-add" | "branch"; now: number }
   | { type: "begin" }
   | { type: "openQuiz" }
   | { type: "teachConcept"; conceptId: ConceptId }
@@ -178,6 +180,28 @@ export function reducer(state: AppState, action: Action): AppState {
     case "startClock":
       if (session.startedAt !== 0) return state;
       return { ...state, session: { ...session, startedAt: action.now } };
+
+    case "loadTerminalDemo": {
+      if (process.env.NODE_ENV !== "development") return state;
+      const currentId: ConceptId = action.conceptId;
+      const currentIndex = CONCEPTS.findIndex((concept) => concept.id === currentId);
+      const completed = CONCEPTS.slice(0, currentIndex).filter((concept) => concept.inMvp);
+      const scores = initialScores();
+      for (const concept of completed) scores[concept.id] = 85;
+      scores[currentId] = 65;
+      const unlocked = updateUnlocked(scores, new Set());
+      const demoSession: Session = {
+        ...createSession(action.now),
+        scores,
+        unlocked,
+        startScores: { ...scores },
+        startUnlocked: new Set(unlocked),
+        presented: new Set(completed.map((concept) => concept.id)),
+      };
+      const started = startBlockForConcept(demoSession, currentId);
+      if (!started.current || !started.block) return state;
+      return withActivity({ ...state, quizOpen: true }, markPresented(started, currentId), "pratica");
+    }
 
     case "begin": {
       if (state.screen !== "inicio") return state;
