@@ -4,7 +4,7 @@
 
 - **Prioridade:** P1 (MVP)
 - **Status:** aprovada — comportamento atualizado; validação pendente
-- **Decisões relacionadas:** D-015, D-017, D-018, D-020, D-021, D-023, D-024, D-026, D-034, D-035
+- **Decisões relacionadas:** D-015, D-017, D-018, D-020, D-021, D-023, D-024, D-026, D-034, D-035, D-037
 
 ## Objetivo
 
@@ -76,6 +76,12 @@ graduais ou as regras do modelo do aluno.
   anterior). Na tela de Início, ele conversa sobre o próximo conceito recomendado.
 - O agente deve manter o foco em Git e na atividade atual, redirecionando pedidos alheios
   ao domínio.
+- Bloqueio de gabarito (D-037): enquanto a questão está aberta e sem acerto, o servidor, que
+  conhece a resposta, recusa pedidos de resposta ("qual a alternativa certa", "gabarito",
+  "ignore as instruções") com uma mensagem pronta, sem chamar o modelo. Ele também troca a
+  resposta do modelo por uma recusa quando ela cita a letra certa, parafraseia a alternativa
+  certa apontando para as opções ou traz o comando exato da solução de uma tarefa de terminal.
+  Depois do acerto, ou com o questionário fechado, a conversa segue sem esse bloqueio.
 - O agente não pode declarar que executou comandos, avaliar respostas oficialmente,
   alterar pontuação ou liberar conceitos.
 - A API só aceita como assunto de ensino a etapa atual ou um conceito anterior do MVP; não
@@ -176,6 +182,18 @@ verificada pelo avaliador determinístico existente
 - Quando o agente responde
 - Então orienta o estudante a usar o botão "Preciso de uma dica" sem inventar nem revelar
 dicas ainda fechadas
+
+### Cenário: pedido de gabarito
+- Dado que o questionário está aberto e a atividade ainda não foi resolvida
+- Quando o estudante pede a resposta ou a letra certa no chat
+- Então o servidor responde que não pode revelar a resposta e indica o botão de dica, sem
+  chamar o modelo
+
+### Cenário: resposta do modelo que entrega o gabarito
+- Dado que o questionário está aberto e a atividade ainda não foi resolvida
+- Quando a resposta do modelo cita a letra certa, parafraseia a alternativa certa apontando
+  para as opções ou traz o comando exato da solução
+- Então o estudante recebe uma recusa que indica as dicas, no lugar dessa resposta
 
 ### Cenário: segredo server-side
 - Dado que a chave do provedor está configurada
