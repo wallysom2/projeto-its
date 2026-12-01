@@ -279,3 +279,29 @@ describe("layout do mapa", () => {
     expect(GRAPH_LAYOUT.nodes.get("historico")!.label).toBe("Histórico");
   });
 });
+
+describe("autorregulação e relógio (D-031)", () => {
+  it("o estudante abre e fecha o questionário, e a atividade fica guardada", () => {
+    let s = apply(initialAppState(1), { type: "begin" }, { type: "openQuiz" });
+    const activityId = s.session.current!.activityId;
+    s = apply(s, { type: "closeQuiz" });
+    expect(s.quizOpen).toBe(false);
+    expect(s.session.current!.activityId).toBe(activityId);
+    s = apply(s, { type: "openQuiz" });
+    expect(s.quizOpen).toBe(true);
+    expect(s.session.current!.activityId).toBe(activityId);
+  });
+
+  it("com o pomodoro desligado o tempo da sessão não conta", () => {
+    const min = 60_000;
+    let s = apply(initialAppState(0), { type: "startClock", now: 1000 });
+    s = apply(s, { type: "togglePomodoro", now: 1000 + 10 * min }); // desliga após 10 min
+    expect(s.pomodoroEnabled).toBe(false);
+    expect(s.clockMs).toBe(10 * min);
+    expect(s.clockSince).toBeNull();
+    s = apply(s, { type: "togglePomodoro", now: 1000 + 40 * min }); // 30 min desligado
+    expect(s.pomodoroEnabled).toBe(true);
+    expect(s.clockMs).toBe(10 * min);
+    expect(s.clockSince).toBe(1000 + 40 * min);
+  });
+});

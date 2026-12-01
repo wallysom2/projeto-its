@@ -32,23 +32,27 @@ export function AppHeader({ context, minutes, onHome, onEnd, pomodoroEnabled, on
           className="rm-btn rm-btn--ghost text-xs"
           onClick={onTogglePomodoro}
           aria-pressed={pomodoroEnabled}
-          title="Lembrete para fazer uma pausa a cada 25 minutos de sessão"
+          title="Conta o tempo da sessão e lembra de uma pausa aos 25 minutos. Desativado, o tempo não é contado."
         >
           {pomodoroEnabled ? "Pomodoro: ativado" : "Pomodoro: desativado"}
         </button>
-        <span className="font-mono text-xs text-ink-muted">
-          sessão · {minutes ?? 0} de {SESSION_MINUTES} min
-        </span>
-        <div
-          className="h-1.5 w-[120px] rounded-full bg-surface-sunk"
-          role="progressbar"
-          aria-label="Tempo da sessão"
-          aria-valuenow={elapsed}
-          aria-valuemin={0}
-          aria-valuemax={SESSION_MINUTES}
-        >
-          <div className="h-1.5 rounded-full bg-accent transition-[width] duration-700" style={{ width: `${(elapsed / SESSION_MINUTES) * 100}%` }} />
-        </div>
+        {pomodoroEnabled && (
+          <>
+            <span className="font-mono text-xs text-ink-muted">
+              sessão · {minutes ?? 0} de {SESSION_MINUTES} min
+            </span>
+            <div
+              className="h-1.5 w-[120px] rounded-full bg-surface-sunk"
+              role="progressbar"
+              aria-label="Tempo da sessão"
+              aria-valuenow={elapsed}
+              aria-valuemin={0}
+              aria-valuemax={SESSION_MINUTES}
+            >
+              <div className="h-1.5 rounded-full bg-accent transition-[width] duration-700" style={{ width: `${(elapsed / SESSION_MINUTES) * 100}%` }} />
+            </div>
+          </>
+        )}
         {onEnd && (
           <button type="button" className="rm-btn rm-btn--ghost" onClick={onEnd}>
             Encerrar

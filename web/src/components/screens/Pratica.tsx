@@ -175,13 +175,16 @@ export function Pratica({ state, activity, dispatch }: Props) {
         />
         <button
           type="button"
-          className="rm-btn rm-btn--primary w-full"
-          onClick={() => dispatch({ type: "openQuiz" })}
-          disabled={practiceStarted}
+          className={`rm-btn w-full ${practiceStarted ? "rm-btn--ghost" : "rm-btn--primary"}`}
+          onClick={() => dispatch({ type: practiceStarted ? "closeQuiz" : "openQuiz" })}
         >
-          {practiceStarted ? "Questionário aberto no chat" : "Fazer questionário"}
+          {practiceStarted ? "Fechar questionário" : "Fazer questionário"}
         </button>
-        {!practiceStarted && <p className="m-0 text-xs text-ink-muted">Abra o questionário quando se sentir pronto. Ele aparecerá na conversa.</p>}
+        <p className="m-0 text-xs text-ink-muted">
+          {practiceStarted
+            ? "Você pode fechar para voltar à conversa. A atividade fica guardada e volta quando você reabrir."
+            : "Abra o questionário quando se sentir pronto. Ele aparecerá na conversa."}
+        </p>
         {session.scores[concept.id] >= MASTERY_THRESHOLD && (
           <div className="flex flex-col gap-2 rounded-lg bg-accent-tint p-3">
             <p className="m-0 text-xs">Você já consolidou {currentLabel} ({session.scores[concept.id]}/100).</p>

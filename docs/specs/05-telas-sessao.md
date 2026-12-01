@@ -76,8 +76,10 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 - O botão "Fazer questionário" abre a atividade no chat; antes do clique, a questão fica
   fechada.
 - Depois que o estudante abre o questionário, ele continua visível ao corrigir uma resposta
-  e ao avançar para as próximas questões. Só fecha ao voltar ao mapa pelo Ramo ou ao iniciar
-  uma nova sessão.
+  e ao avançar para as próximas questões. O estudante pode fechá-lo no botão "Fechar
+  questionário" (abaixo do mapa) e reabri-lo depois, com a atividade guardada (D-031); ele
+  também fecha ao voltar ao mapa pelo Ramo, ao iniciar uma nova sessão ou ao trocar de conceito.
+- O relógio da sessão e o lembrete de pausa só funcionam com o pomodoro ativado (D-032).
 - Quando a pontuação do conceito atual chega a 80 ou mais, aparece na coluna esquerda,
   abaixo do mapa, o botão "Seguir para o próximo conceito", que inicia a próxima etapa
   recomendada (com o questionário fechado e um aviso de conceito concluído no chat). No

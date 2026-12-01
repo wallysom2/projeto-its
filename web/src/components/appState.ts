@@ -67,8 +67,12 @@ export interface AppState extends TerminalUi {
   /** Mantém o questionário visível no chat ao avançar entre questões. */
   quizOpen: boolean;
   timeNoticeDismissed: boolean;
-  /** O estudante pode desligar o lembrete de pausa (pomodoro); vem ligado por padrão. */
+  /** O estudante pode desligar o pomodoro (relógio e lembrete de pausa); vem ligado por padrão. */
   pomodoroEnabled: boolean;
+  /** Tempo de sessão já acumulado, em ms, só enquanto o pomodoro esteve ligado. */
+  clockMs: number;
+  /** Quando o relógio voltou a correr; null enquanto está parado (pomodoro desligado). */
+  clockSince: number | null;
   /** Preenchido só na transição para um conceito novo (mostra um aviso no chat). */
   previousConcept: PreviousConcept | null;
 }
@@ -78,6 +82,7 @@ export type Action =
   | { type: "loadTerminalDemo"; conceptId: "git-init-clone" | "git-add" | "branch"; now: number }
   | { type: "begin" }
   | { type: "openQuiz" }
+  | { type: "closeQuiz" }
   | { type: "teachConcept"; conceptId: ConceptId }
   | { type: "practice" }
   | { type: "showPresentation" }
@@ -99,7 +104,7 @@ export type Action =
   | { type: "dismissTimeNotice" }
   | { type: "visitConcept"; conceptId: ConceptId }
   | { type: "advanceToNextConcept" }
-  | { type: "togglePomodoro" }
+  | { type: "togglePomodoro"; now: number }
   | { type: "devJumpTo"; conceptId: ConceptId; now: number }
   | { type: "devAutoSolve"; now: number };
 
@@ -155,6 +160,8 @@ export function initialAppState(now = 0): AppState {
     quizOpen: false,
     timeNoticeDismissed: false,
     pomodoroEnabled: true,
+    clockMs: 0,
+    clockSince: now > 0 ? now : null,
     previousConcept: null,
   };
 }
@@ -221,7 +228,7 @@ export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "startClock":
       if (session.startedAt !== 0) return state;
-      return { ...state, session: { ...session, startedAt: action.now } };
+      return { ...state, session: { ...session, startedAt: action.now }, clockSince: state.pomodoroEnabled ? action.now : null };
 
     case "loadTerminalDemo": {
       if (process.env.NODE_ENV !== "development") return state;
@@ -252,6 +259,11 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "openQuiz":
       return state.screen === "pratica" ? { ...state, quizOpen: true } : state;
+
+    // Autorregulação: o estudante escolhe quando abrir e quando fechar o questionário. A
+    // atividade em andamento (tentativas, dicas, terminal) é guardada e volta ao reabrir.
+    case "closeQuiz":
+      return state.screen === "pratica" ? { ...state, quizOpen: false } : state;
 
     case "teachConcept": {
       if (state.screen !== "pratica" || !session.unlocked.has(action.conceptId)) return state;
@@ -367,6 +379,8 @@ export function reducer(state: AppState, action: Action): AppState {
         paused: null,
         quizOpen: false,
         timeNoticeDismissed: false,
+        clockMs: 0,
+        clockSince: state.pomodoroEnabled ? action.now : null,
       };
 
     case "restart":
@@ -400,8 +414,14 @@ export function reducer(state: AppState, action: Action): AppState {
       };
     }
 
-    case "togglePomodoro":
-      return { ...state, pomodoroEnabled: !state.pomodoroEnabled };
+    case "togglePomodoro": {
+      // O tempo só conta com o pomodoro ligado: ao desligar, guarda o que já correu e para.
+      if (state.pomodoroEnabled) {
+        const running = state.clockSince === null ? 0 : action.now - state.clockSince;
+        return { ...state, pomodoroEnabled: false, clockMs: state.clockMs + running, clockSince: null };
+      }
+      return { ...state, pomodoroEnabled: true, clockSince: action.now };
+    }
 
     case "devJumpTo": {
       if (process.env.NODE_ENV !== "development") return state;

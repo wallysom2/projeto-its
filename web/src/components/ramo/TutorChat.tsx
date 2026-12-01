@@ -192,7 +192,8 @@ export function TutorChat({
   const [wasPracticeStarted, setWasPracticeStarted] = useState(practiceStarted);
   if (practiceStarted !== wasPracticeStarted) {
     setWasPracticeStarted(practiceStarted);
-    if (practiceStarted && quizAnchor === null) setQuizAnchor(messages.length);
+    // Ao reabrir, o cartão da atividade entra no fim da conversa atual.
+    setQuizAnchor(practiceStarted ? messages.length : null);
   }
 
   // Só rola até a última mensagem quando algo novo chega; ao montar (ex.: troca de conceito),

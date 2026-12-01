@@ -41,7 +41,8 @@ export function TutorApp() {
 
   const { session, screen } = state;
   const activity = currentActivity(session);
-  const minutes = now !== null && session.startedAt ? Math.max(0, Math.floor((now - session.startedAt) / 60_000)) : null;
+  const elapsedMs = now !== null && state.clockSince !== null ? state.clockMs + Math.max(0, now - state.clockSince) : state.clockMs;
+  const minutes = now !== null && session.startedAt ? Math.floor(elapsedMs / 60_000) : null;
   const conceptLabel = activity ? displayLabel(getConcept(activity.conceptId)) : session.block ? displayLabel(getConcept(session.block.conceptId)) : null;
   const context = ["conceito", "pratica", "revisao"].includes(screen) && conceptLabel ? `${conceptLabel} · ${CONTEXT[screen]}` : CONTEXT[screen];
   const timeUp =
@@ -63,7 +64,7 @@ export function TutorApp() {
         onHome={() => dispatch({ type: "backToMap" })}
         onEnd={screen === "resumo" ? undefined : () => dispatch({ type: "end" })}
         pomodoroEnabled={state.pomodoroEnabled}
-        onTogglePomodoro={() => dispatch({ type: "togglePomodoro" })}
+        onTogglePomodoro={() => dispatch({ type: "togglePomodoro", now: Date.now() })}
       />
       {timeUp && (
         <div className="flex flex-wrap items-center justify-center gap-3 border-b border-line bg-warning-tint px-6 py-2.5 text-sm" role="status">
