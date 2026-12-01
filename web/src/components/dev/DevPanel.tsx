@@ -7,7 +7,7 @@ import type { Action, AppState } from "../appState";
 const MVP = CONCEPTS.filter((c) => c.inMvp);
 
 /**
- * Painel só para desenvolvimento: pular direto para qualquer conceito do MVP (dominando os
+ * Painel de testes (visível em desenvolvimento e em produção): pular direto para qualquer conceito do MVP (dominando os
  * pré-requisitos automaticamente) e resolver a atividade atual sem responder, para testar o
  * conteúdo de etapas mais avançadas sem repetir o questionário inteiro do início.
  */

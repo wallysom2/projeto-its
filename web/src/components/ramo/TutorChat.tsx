@@ -58,7 +58,7 @@ interface Props {
   hintsRemaining: number;
   hintWorth: number;
   practiceStarted: boolean;
-  /** Abre o questionário do conceito atual (mesma ação do botão abaixo do mapa). */
+  /** Abre o questionário do conceito atual; o botão fica só no fim da aula (D-036). */
   onStartQuiz: () => void;
   onHint: () => void;
   /** Todas as dicas oficiais da atividade; as `context.hintsUsed` primeiras já foram abertas. */

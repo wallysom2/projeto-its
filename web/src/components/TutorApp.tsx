@@ -77,7 +77,8 @@ export function TutorApp() {
         </div>
       )}
       {content}
-      {process.env.NODE_ENV === "development" && <DevPanel state={state} dispatch={dispatch} />}
+      {/* Ferramentas de teste visíveis também em produção, por decisão da equipe. */}
+      <DevPanel state={state} dispatch={dispatch} />
     </div>
   );
 }
