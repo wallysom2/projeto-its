@@ -446,7 +446,6 @@ export function reducer(state: AppState, action: Action): AppState {
     }
 
     case "devJumpTo": {
-      if (process.env.NODE_ENV !== "development") return state;
       const scores = { ...session.scores };
       for (const id of allPrerequisites(action.conceptId)) scores[id] = Math.max(scores[id], 85);
       const unlocked = updateUnlocked(scores, session.unlocked);
@@ -457,7 +456,6 @@ export function reducer(state: AppState, action: Action): AppState {
     }
 
     case "devAutoSolve": {
-      if (process.env.NODE_ENV !== "development") return state;
       if (!activity || solved) return state;
       const evaluation: Evaluation = { outcome: "correct", checks: [], feedback: "Resolvido automaticamente (modo dev)." };
       const result = submit(session, "correct", action.now);
