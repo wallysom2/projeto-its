@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion, WALKTHROUGH_ATTEMPTS } from "@/tutor/session";
 import { CONCEPTS, displayLabel, getConcept } from "@/domain/concepts";
 import { MASTERY_THRESHOLD } from "@/domain/progress";
@@ -32,6 +32,13 @@ export function Pratica({ state, activity, dispatch }: Props) {
   const reviewing = isReviewing(session);
   const review = state.reviewDismissed ? null : reviewSuggestion(session);
   const now = () => Date.now();
+  // Quem escolhe "Continuar praticando" não é perguntado de novo neste conceito; o botão
+  // "Seguir para o próximo conceito" da coluna do mapa continua disponível (D-029, D-036).
+  // Pratica monta uma vez por conceito, então o estado recomeça a cada conceito novo.
+  const [keepPracticing, setKeepPracticing] = useState(false);
+  const currentScore = session.scores[concept.id];
+  const currentLabel = displayLabel(concept);
+  const showMasteryChoice = progress.solved && !reviewing && currentScore >= MASTERY_THRESHOLD && !keepPracticing;
 
   // Pratica monta uma vez por conceito (key em TutorApp): ao entrar num conceito novo, volta
   // ao topo da página para mostrar o mapa e o começo da aula.
@@ -39,11 +46,41 @@ export function Pratica({ state, activity, dispatch }: Props) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
 
-  const nextOrSkip = progress.solved ? (
+  // Ao acertar com o conceito consolidado, a escolha entre avançar e continuar aparece ali
+  // mesmo, no cartão da atividade, em vez de só na coluna do mapa.
+  const masteryChoice = showMasteryChoice && (
+    <section className="flex flex-col gap-3 rounded-xl border border-accent/30 bg-accent-tint px-4 py-4" role="status" aria-label="Conceito consolidado">
+      <div className="flex flex-col gap-1">
+        <strong className="text-sm text-ink">
+          Você já consolidou {currentLabel} ({currentScore}/100)!
+        </strong>
+        <p className="m-0 text-xs leading-5 text-ink-muted">
+          Quer seguir para o próximo conceito do mapa ou continuar praticando este para chegar a 100?
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="rm-btn rm-btn--primary text-sm" onClick={() => dispatch({ type: "advanceToNextConcept" })}>
+          Seguir para o próximo conceito
+        </button>
+        <button
+          type="button"
+          className="rm-btn rm-btn--ghost text-sm"
+          onClick={() => {
+            setKeepPracticing(true);
+            dispatch({ type: "next" });
+          }}
+        >
+          Continuar praticando
+        </button>
+      </div>
+    </section>
+  );
+
+  const nextOrSkip = showMasteryChoice ? null : progress.solved ? (
     <button type="button" className="rm-btn rm-btn--primary" onClick={() => dispatch({ type: "next" })}>
       {reviewing
         ? "Voltar à aula"
-        : session.scores[concept.id] < MASTERY_THRESHOLD && isLastOfBlock(session)
+        : currentScore < MASTERY_THRESHOLD && isLastOfBlock(session)
           ? "Continuar questionário"
           : "Próxima questão"}
     </button>
@@ -103,6 +140,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
         )}
         {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
         {reviewOffer}
+        {masteryChoice}
         {nextOrSkip}
       </>
     );
@@ -149,6 +187,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
             </ol>
           </section>
         )}
+        {masteryChoice}
         {nextOrSkip}
       </>
     );
@@ -158,8 +197,6 @@ export function Pratica({ state, activity, dispatch }: Props) {
   const topics = [...session.presented]
     .filter((id) => id !== concept.id && getConcept(id).inMvp && CONCEPTS.findIndex((item) => item.id === id) < currentIndex)
     .map((id) => ({ id, label: displayLabel(getConcept(id)) }));
-  const currentLabel = displayLabel(concept);
-
   return (
     <main className="mx-auto grid w-full max-w-[1500px] flex-1 grid-cols-1 items-start gap-5 px-4 py-5 sm:px-7 lg:grid-cols-[340px_minmax(0,1fr)]">
       <aside className="rm-panel flex min-w-0 flex-col gap-4 p-4 sm:p-5" aria-label="Seu progresso de aprendizagem">
@@ -188,9 +225,9 @@ export function Pratica({ state, activity, dispatch }: Props) {
             ? "Você pode fechar para voltar à aula. A atividade fica guardada e volta quando você reabrir."
             : "Abra o questionário quando se sentir pronto. Ele aparecerá abaixo da aula."}
         </p>
-        {session.scores[concept.id] >= MASTERY_THRESHOLD && (
+        {currentScore >= MASTERY_THRESHOLD && (
           <div className="flex flex-col gap-2 rounded-lg bg-accent-tint p-3">
-            <p className="m-0 text-xs">Você já consolidou {currentLabel} ({session.scores[concept.id]}/100).</p>
+            <p className="m-0 text-xs">Você já consolidou {currentLabel} ({currentScore}/100).</p>
             <button type="button" className="rm-btn rm-btn--primary text-sm" onClick={() => dispatch({ type: "advanceToNextConcept" })}>
               Seguir para o próximo conceito
             </button>
@@ -198,7 +235,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           </div>
         )}
         <div className="border-t border-line pt-4">
-          <MasteryMeter label={currentLabel} value={session.scores[concept.id]} />
+          <MasteryMeter label={currentLabel} value={currentScore} />
           <p className="m-0 mt-2 text-xs text-ink-muted">
             Estimativa baseada nas suas respostas, não uma nota. Cada resposta avaliada explica como atualizou este modelo.
           </p>
@@ -231,6 +268,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           hints={activity.hints}
           practiceStarted={practiceStarted}
           previousConcept={state.previousConcept}
+          onStartQuiz={() => dispatch({ type: "openQuiz" })}
           onHint={() => dispatch({ type: "hint", now: now() })}
         />
       </div>

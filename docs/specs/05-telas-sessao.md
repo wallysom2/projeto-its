@@ -4,7 +4,7 @@
 
 - **Prioridade:** P1 (MVP)
 - **Status:** rascunho para revisão do grupo
-- **Decisões relacionadas:** D-007, D-013, D-019, D-020, D-021, D-024, D-025, D-026, D-027
+- **Decisões relacionadas:** D-007, D-013, D-019, D-020, D-021, D-024, D-025, D-026, D-027, D-036
 
 ## Objetivo
 
@@ -74,8 +74,12 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 - A barra existente mostra a pontuação atualizada após cada resposta e informa quando o
   estudante está apto para avançar (80+). Informa que se trata de estimativa, não nota, e
   que o feedback explica as mudanças.
+- O cabeçalho da área principal destaca a etapa atual no formato "Etapa N - Nome", seguindo a
+  ordem do grafo ("Introdução - Versionamento de código" para o primeiro conceito). Na revisão
+  de um conceito anterior, mostra "Revisão: Nome" e lembra a etapa atual.
 - O botão "Fazer questionário" abre a atividade abaixo da aula guiada; antes do clique, a
-  questão fica fechada.
+  questão fica fechada. Ele aparece abaixo do mapa e também no fim do cartão da aula; na
+  revisão de um conceito anterior, o fim do cartão oferece "Voltar para" a etapa atual.
 - Depois que o estudante abre o questionário, ele continua visível ao corrigir uma resposta
   e ao avançar para as próximas questões. O estudante pode fechá-lo no botão "Fechar
   questionário" (abaixo do mapa) e reabri-lo depois, com a atividade guardada (D-031); ele
@@ -85,6 +89,10 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
   abaixo do mapa, o botão "Seguir para o próximo conceito", que inicia a próxima etapa
   recomendada (com o questionário fechado e um aviso de conceito concluído acima da aula). No
   questionário, "Próxima questão" continua no mesmo conceito, para quem quer chegar a 100.
+- Ao acertar uma questão com o conceito em 80 ou mais, o cartão da atividade pergunta se o
+  estudante quer "Seguir para o próximo conceito" ou "Continuar praticando" (D-036). Quem
+  escolhe continuar não é perguntado de novo naquele conceito; o botão da coluna esquerda
+  continua disponível.
 - A mensagem oficial de ensino aparece como um cartão destacado com o fundo de destaque do
   Ramo na área principal.
 - Ao abrir o questionário, a área principal mostra o enunciado. A barra de

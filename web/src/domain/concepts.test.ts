@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONCEPTS, type Concept, effectivePrerequisites, findCycle, getConcept } from "./concepts";
+import { CONCEPTS, type Concept, conceptStepLabel, effectivePrerequisites, findCycle, getConcept } from "./concepts";
 
 describe("grafo de conceitos (spec 01)", () => {
   it("tem os 18 conceitos do briefing, todos no recorte do MVP (D-033)", () => {
@@ -40,5 +40,11 @@ describe("grafo de conceitos (spec 01)", () => {
   it("lança erro para conceito desconhecido", () => {
     // @ts-expect-error id inválido de propósito
     expect(() => getConcept("inexistente")).toThrow(/desconhecido/);
+  });
+
+  it("numera as etapas pela ordem do grafo, com Versionamento como introdução", () => {
+    expect(conceptStepLabel("versionamento")).toBe("Introdução - Versionamento de código");
+    expect(conceptStepLabel("git")).toBe("Etapa 1 - Git");
+    expect(conceptStepLabel("repositorio-git")).toBe("Etapa 2 - Repositório Git");
   });
 });
