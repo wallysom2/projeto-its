@@ -4,7 +4,7 @@
 
 - **Prioridade:** P1 (MVP)
 - **Status:** rascunho para revisão do grupo
-- **Decisões relacionadas:** D-007, D-013, D-019, D-020, D-021
+- **Decisões relacionadas:** D-007, D-013, D-019, D-020, D-021, D-024, D-025, D-026, D-027
 
 ## Objetivo
 
@@ -27,7 +27,9 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 2. **Apresentação do conceito** (só na 1ª visita ao conceito): título, sintaxe (nos
    conceitos de comando), o que muda e o que não muda, e o antes e depois no repositório.
    Clica em "Praticar".
-3. **Prática:** faz até 3 exercícios (spec 04). Vê o medidor de domínio, o terminal com as
+3. **Prática:** primeiro conversa com o tutor sobre o conceito atual e pode rever conceitos
+   anteriores já apresentados. O questionário permanece fechado até clicar em "Fazer
+   questionário". Então faz até 3 exercícios (spec 04). Vê o medidor de domínio, o terminal com as
    áreas do Git (ou as alternativas), o feedback e a escada de dicas.
 4. **Revisão** (opcional, após 3 erros seguidos): faz uma atividade do pré-requisito e volta
    ao exercício.
@@ -39,6 +41,7 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 
 - Marca "Ramo", nome da tela ou do conceito, relógio "sessão · N de 25 min" com barra e o
   link "Encerrar".
+- Clicar na marca "Ramo" retorna ao início/mapa, mantendo a pontuação da sessão.
 - Aos 25 minutos, aparece um aviso sugerindo encerrar. O aviso não bloqueia a sessão.
 
 ### Início e mapa
@@ -63,9 +66,28 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 
 ### Prática
 
-- Topo: "Exercício N de 3", o enunciado e o medidor de domínio com marcas em 50 e 80 e o
-  texto "faltam N para avançar".
+- Em telas largas, usar duas colunas: mapa de progresso à esquerda e conversa à direita;
+  em telas estreitas, empilhar mapa e conversa.
+- A coluna esquerda mostra o mapa focado no conceito atual, o botão "Fazer questionário"
+  logo abaixo do mapa e a barra de domínio do conceito atual.
+- A barra existente mostra a pontuação atualizada após cada resposta e informa quando o
+  estudante está apto para avançar (80+). Informa que se trata de estimativa, não nota, e
+  que o feedback explica as mudanças.
+- O botão "Fazer questionário" abre a atividade no chat; antes do clique, a questão fica
+  fechada.
+- Depois que o estudante abre o questionário, ele continua visível ao corrigir uma resposta
+  e ao avançar para as próximas questões. Só fecha ao voltar ao mapa pelo Ramo ou ao iniciar
+  uma nova sessão.
+- Quando a pontuação do conceito atual chega a 80 ou mais após uma resposta correta, o
+  botão de avanço diz "Seguir para o próximo tópico" e inicia a próxima etapa recomendada.
+- A mensagem oficial de ensino aparece como um cartão destacado com o fundo de destaque do
+  Ramo dentro da conversa; as demais mensagens mantêm o estilo normal do chat.
+- Ao abrir o questionário, o chat mostra o enunciado. A barra de
+  domínio fica visível na coluna esquerda, com marcas em 50 e 80 e o texto "faltam N para
+  avançar".
 - Múltipla escolha: alternativas e "Verificar".
+- Antes do início da atividade, manter o botão "Fazer questionário" abaixo do mapa;
+  continuar conversando ou rever um conceito anterior não apresenta a questão nem altera pontuação.
 - Terminal: terminal escuro com o título `~/projeto (main)` (ou `~/projeto` antes do
   `git init`), as áreas do Git ao lado, "Verificar" e "Reiniciar tarefa". Arquivos e
   commits se movem entre as áreas a cada comando (animação de 520 ms, desligada com

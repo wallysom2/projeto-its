@@ -1,15 +1,15 @@
-import { CONCEPT_INTROS } from "@/content/intros";
-import type { Activity } from "@/content/types";
-import { displayLabel, getConcept } from "@/domain/concepts";
 import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion } from "@/tutor/session";
-import type { Action, AppState } from "../appState";
-import { ChoiceOptions } from "../ramo/ChoiceOptions";
+import { CONCEPTS, displayLabel, getConcept } from "@/domain/concepts";
+import type { Activity } from "@/content/types";
 import { Feedback } from "../ramo/Feedback";
-import { HintLadder } from "../ramo/HintLadder";
-import { MasteryMeter } from "../ramo/MasteryMeter";
+import { ChoiceOptions } from "../ramo/ChoiceOptions";
 import { Terminal } from "../ramo/Terminal";
+import { TutorChat } from "../ramo/TutorChat";
+import { ConceptMap } from "../ramo/ConceptMap";
+import { MasteryMeter } from "../ramo/MasteryMeter";
 import { RepoStage } from "../stage/RepoStage";
 import { focusFor } from "../stage/stageModel";
+import type { Action, AppState } from "../appState";
 
 interface Props {
   state: AppState;
@@ -17,143 +17,179 @@ interface Props {
   dispatch: (a: Action) => void;
 }
 
-/** Tela 3 — Prática (docs/telas/pratica.html). Também atende a revisão de tarefas de terminal. */
+/** A prática inteira acontece na conversa: o agente ensina, sugere e acompanha a atividade. */
 export function Pratica({ state, activity, dispatch }: Props) {
   const { session, evaluation, lastRecord } = state;
+  const practiceStarted = state.quizOpen;
   const progress = session.current!;
   const concept = getConcept(activity.conceptId);
   const reviewing = isReviewing(session);
-  const block = session.block;
   const review = state.reviewDismissed ? null : reviewSuggestion(session);
   const now = () => Date.now();
-  const isTerminal = activity.kind === "terminal";
 
-  const actions = progress.solved ? (
-    <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className="rm-btn rm-btn--primary rm-btn--lg" onClick={() => dispatch({ type: "next" })} autoFocus>
-        {reviewing ? "Voltar ao exercício" : isLastOfBlock(session) ? "Voltar ao mapa" : "Próximo exercício"}
-      </button>
-    </div>
+  const nextOrSkip = progress.solved ? (
+    <button type="button" className="rm-btn rm-btn--primary" onClick={() => dispatch({ type: "next" })}>
+      {reviewing
+        ? "Voltar à conversa"
+        : session.scores[concept.id] >= 80
+          ? "Seguir para o próximo tópico"
+          : isLastOfBlock(session)
+            ? "Continuar questionário"
+            : "Próxima questão"}
+    </button>
   ) : (
-    <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        className="rm-btn rm-btn--primary rm-btn--lg"
-        disabled={activity.kind === "choice" && !state.selectedOption}
-        onClick={() => dispatch({ type: "verify", now: now() })}
-      >
-        Verificar
-      </button>
-      {isTerminal && (
+    <div className="flex flex-wrap gap-2">
+      {activity.kind === "terminal" && (
+        <button type="button" className="rm-btn" onClick={() => dispatch({ type: "verify", now: now() })}>
+          Verificar atividade
+        </button>
+      )}
+      {activity.kind === "terminal" && (
         <button type="button" className="rm-btn rm-btn--ghost" onClick={() => dispatch({ type: "resetTerminal" })}>
-          Reiniciar tarefa
+          Reiniciar terminal
         </button>
       )}
       <button type="button" className="rm-btn rm-btn--ghost" onClick={() => dispatch({ type: "skip", now: now() })}>
-        {reviewing ? "Pular e voltar ao exercício" : "Pular"}
+        Pular atividade
       </button>
-      {!reviewing && (
-        <button type="button" className="rm-btn rm-btn--ghost" onClick={() => dispatch({ type: "showPresentation" })}>
-          Rever a apresentação
-        </button>
-      )}
     </div>
   );
 
   const reviewOffer = review && (
-    <section className="flex flex-col gap-2 rounded-[10px] border border-area-stage bg-area-stage-tint px-4 py-3.5" role="status">
-      <strong className="text-[15px]">Que tal um passo atrás?</strong>
-      <p className="m-0 text-sm leading-[22px]">{reviewReason(session, review)} Depois você volta a este mesmo exercício.</p>
-      <div className="flex flex-wrap gap-2 pt-1">
-        <button type="button" className="rm-btn rm-btn--primary" onClick={() => dispatch({ type: "acceptReview", conceptId: review })}>
+    <section className="flex flex-col gap-2 rounded-lg border border-area-stage bg-area-stage-tint px-4 py-3" role="status">
+      <strong className="text-sm">Vamos revisar um pré-requisito?</strong>
+      <p className="m-0 text-sm leading-6">{reviewReason(session, review)} Depois, você volta a esta atividade.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="rm-btn" onClick={() => dispatch({ type: "acceptReview", conceptId: review })}>
           Revisar {displayLabel(getConcept(review))}
         </button>
         <button type="button" className="rm-btn rm-btn--ghost" onClick={() => dispatch({ type: "dismissReview" })}>
-          Continuar tentando
+          Continuar
         </button>
       </div>
     </section>
   );
 
-  const hints = (
-    <HintLadder
-      hints={activity.hints}
-      opened={progress.hintsUsed}
-      worth={correctValueNow(progress)}
-      disabled={progress.solved}
-      onOpen={() => dispatch({ type: "hint", now: now() })}
-    />
-  );
+  let activityContent: React.ReactNode;
+  if (activity.kind === "choice") {
+    activityContent = (
+      <>
+        <ChoiceOptions
+          activity={activity}
+          selected={state.selectedOption}
+          wrong={evaluation?.outcome === "error" ? state.selectedOption : null}
+          solved={progress.solved}
+          onSelect={(optionId) => dispatch({ type: "selectOption", optionId })}
+        />
+        {!progress.solved && (
+          <button
+            type="button"
+            className="rm-btn rm-btn--primary self-start"
+            disabled={!state.selectedOption}
+            onClick={() => dispatch({ type: "verify", now: now() })}
+          >
+            Enviar resposta
+          </button>
+        )}
+        {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
+        {reviewOffer}
+        {nextOrSkip}
+      </>
+    );
+  } else {
+    activityContent = (
+      <>
+        <Terminal
+          key={state.activityKey}
+          title={state.repo.initialized ? "~/projeto (main)" : "~/projeto"}
+          lines={state.lines}
+          history={state.commands.map((command) => command.input)}
+          enabled={!progress.solved}
+          disabledMessage="tarefa concluída"
+          onRun={(input) => dispatch({ type: "run", input })}
+        />
+        <RepoStage
+          repo={state.repo}
+          effects={state.effects}
+          effectSeq={state.effectSeq}
+          stageSeq={state.stageSeq}
+          caption={state.caption}
+          stage={state.stage}
+          focus={focusFor(activity.conceptId)}
+        />
+        {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
+        {reviewOffer}
+        {nextOrSkip}
+      </>
+    );
+  }
+
+  const currentIndex = CONCEPTS.findIndex((item) => item.id === concept.id);
+  const topics = [...session.presented]
+    .filter((id) => id !== concept.id && getConcept(id).inMvp && CONCEPTS.findIndex((item) => item.id === id) < currentIndex)
+    .map((id) => ({ id, label: displayLabel(getConcept(id)) }));
+  const currentLabel = displayLabel(concept);
 
   return (
-    <main className="mx-auto box-border flex w-full max-w-[1200px] flex-col gap-5 px-6 pt-7 pb-10 sm:px-10">
-      <section className="rm-panel flex flex-wrap items-center justify-between gap-x-8 gap-y-4 px-6 py-[18px]">
-        <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1">
-          <span className="rm-eyebrow">
-            {reviewing ? `Revisão · ${displayLabel(concept)}` : block ? `Exercício ${block.exercise} de ${block.size}` : displayLabel(concept)}
-          </span>
-          <p className="m-0 text-lg leading-[27px] font-medium">{activity.prompt}</p>
-          {reviewing && <p className="m-0 text-xs text-ink-muted">{progress.reason}</p>}
+    <main className="mx-auto grid w-full max-w-[1500px] flex-1 grid-cols-1 items-start gap-5 px-4 py-5 sm:px-7 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <aside className="rm-panel flex min-w-0 flex-col gap-4 p-4 sm:p-5" aria-label="Seu progresso de aprendizagem">
+        <div className="flex flex-col gap-1">
+          <span className="rm-eyebrow">Progresso do aluno</span>
+          <h2 className="m-0 text-lg font-semibold">Seu mapa</h2>
         </div>
-        <div className="w-[220px]">
-          <MasteryMeter label={displayLabel(concept)} value={session.scores[concept.id]} compact />
+        <ConceptMap
+          focus={concept.id}
+          scores={session.scores}
+          unlocked={session.unlocked}
+          full={false}
+          selected={state.selectedConcept}
+          onSelect={(conceptId) => dispatch({ type: "selectConcept", conceptId })}
+        />
+        <button
+          type="button"
+          className="rm-btn rm-btn--primary w-full"
+          onClick={() => dispatch({ type: "openQuiz" })}
+          disabled={practiceStarted}
+        >
+          {practiceStarted ? "Questionário aberto no chat" : "Fazer questionário"}
+        </button>
+        {!practiceStarted && <p className="m-0 text-xs text-ink-muted">Abra o questionário quando se sentir pronto. Ele aparecerá na conversa.</p>}
+        <div className="border-t border-line pt-4">
+          <MasteryMeter label={currentLabel} value={session.scores[concept.id]} />
+          <p className="m-0 mt-2 text-xs text-ink-muted">
+            Estimativa baseada nas suas respostas, não uma nota. Cada resposta avaliada explica como atualizou este modelo.
+          </p>
         </div>
-      </section>
-
-      {isTerminal ? (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] items-start gap-5">
-          <div className="flex min-w-0 flex-col gap-5">
-            <Terminal
-              key={state.activityKey}
-              title={state.repo.initialized ? "~/projeto (main)" : "~/projeto"}
-              lines={state.lines}
-              history={state.commands.map((c) => c.input)}
-              enabled={!progress.solved}
-              disabledMessage="tarefa concluída"
-              onRun={(input) => dispatch({ type: "run", input })}
-            />
-            {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
-            {reviewOffer}
-            {actions}
-          </div>
-          <div className="flex min-w-0 flex-col gap-5">
-            <RepoStage
-              repo={state.repo}
-              effects={state.effects}
-              effectSeq={state.effectSeq}
-              stageSeq={state.stageSeq}
-              caption={state.caption}
-              stage={state.stage}
-              focus={focusFor(activity.conceptId)}
-            />
-            {hints}
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] items-start gap-5">
-          <div className="flex min-w-0 flex-col gap-5">
-            <section className="rm-panel flex flex-col gap-4 p-6">
-              <ChoiceOptions
-                activity={activity}
-                selected={state.selectedOption}
-                wrong={evaluation?.outcome === "error" ? state.selectedOption : null}
-                solved={progress.solved}
-                onSelect={(optionId) => dispatch({ type: "selectOption", optionId })}
-              />
-            </section>
-            {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
-            {reviewOffer}
-            {actions}
-          </div>
-          <div className="flex min-w-0 flex-col gap-5">
-            <section className="flex flex-col gap-1.5 rounded-2xl bg-accent-tint px-6 py-5">
-              <span className="rm-eyebrow text-accent!">Lembre</span>
-              <p className="m-0 text-sm leading-[22px]">{CONCEPT_INTROS[concept.id]}</p>
-            </section>
-            {hints}
-          </div>
-        </div>
-      )}
+      </aside>
+      <div className="min-w-0">
+        <TutorChat
+          key={`${activity.id}-${state.activityKey}`}
+          context={{
+            conceptId: concept.id,
+            concept: currentLabel,
+            activityId: activity.id,
+            attempts: progress.attempts,
+            hintsUsed: progress.hintsUsed,
+            outcome: evaluation?.outcome ?? null,
+            work:
+              activity.kind === "choice"
+                ? activity.options.find((option) => option.id === state.selectedOption)?.text ?? ""
+                : state.commands
+                    .slice(-8)
+                    .map((command) => `${command.error ? "Erro" : "Executado"}: ${command.input}`)
+                    .join("\n")
+                    .slice(0, 1200),
+          }}
+          topics={topics}
+          activityPrompt={activity.prompt}
+          activityContent={activityContent}
+          hintsRemaining={Math.max(0, activity.hints.length - progress.hintsUsed)}
+          hintWorth={correctValueNow(progress)}
+          nextHint={activity.hints[progress.hintsUsed] ?? ""}
+          practiceStarted={practiceStarted}
+          onHint={() => dispatch({ type: "hint", now: now() })}
+        />
+      </div>
     </main>
   );
 }

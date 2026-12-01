@@ -1,0 +1,198 @@
+# Chat com agente tutor
+
+## Prioridade e status
+
+- **Prioridade:** P1 (MVP)
+- **Status:** aprovada — comportamento atualizado; validação pendente
+- **Decisões relacionadas:** D-015, D-017, D-018, D-020, D-021, D-023, D-024, D-026
+
+## Objetivo
+
+Permitir que o estudante converse com um agente de IA que explica conceitos de Git e o
+orienta durante uma atividade, sem substituir a avaliação determinística, as dicas
+graduais ou as regras do modelo do aluno.
+
+## Contexto
+
+- O estudante está na tela de prática e tem uma atividade atual.
+- A conversa é a interface principal de ensino e prática, inclusive no início de uma sessão.
+- O material de ensino vem de `CONCEPT_INTROS` e `PRESENTATIONS` e aparece como mensagem
+  do tutor no chat, sem chamada de IA.
+- A Gemini Developer API é usada somente para responder perguntas abertas digitadas pelo
+  estudante, por um endpoint server-side.
+- A chave é lida de `GEMINI_API_KEY` e nunca enviada ao navegador.
+- O modelo padrão é `gemini-3.8-flash`; `GEMINI_MODEL` permite configurar outro modelo
+  disponibilizado à conta.
+- A atividade atual e o estado de aprendizagem continuam controlados pelo tutor.
+
+## Jornada do usuário
+
+1. A sessão abre diretamente uma conversa, sem apresentar primeiro o mapa, uma tela de
+   conteúdo ou um questionário.
+2. A aplicação apresenta no chat uma mensagem do tutor com a explicação oficial do conceito
+   da etapa atual, incluindo exemplo e pergunta de reflexão quando cadastrados.
+3. O estudante pode rever conceitos anteriores do MVP que já foram apresentados;
+   essa revisão não troca a atividade nem altera a etapa atual.
+4. Depois da explicação, o estudante pode continuar conversando ou escolher explicitamente
+   "Fazer questionário" no painel abaixo do mapa.
+5. Só após essa escolha a atividade oficial da etapa atual aparece dentro da conversa.
+   Alternativas, terminal simulado e feedback permanecem incorporados ao chat.
+6. Quando precisa de apoio durante a atividade, o estudante pede uma dica na conversa e recebe a próxima dica
+   oficial da atividade.
+7. O agente responde dúvidas durante a prática sem substituir o avaliador determinístico.
+
+## Regras
+
+- O agente deve explicar e orientar com perguntas graduais, evitando revelar a solução
+  completa de imediato.
+- O material de ensino deve se limitar ao conceito da etapa atual. Pode retomar conceitos
+  de etapas anteriores apresentados ao estudante quando isso ajudar a explicar o conceito
+  atual. Perguntas sobre conceitos futuros devem receber um redirecionamento breve.
+- Rever um conceito anterior muda apenas o foco didático da conversa; não muda o bloco, a
+  atividade, o conceito pontuado ou a recomendação atual.
+- O questionário permanece fechado até o estudante escolher "Fazer questionário".
+  Continuar conversando ou rever uma explicação não inicia a atividade.
+- Depois de aberto, o questionário permanece visível no chat ao verificar uma resposta e
+  avançar para a próxima questão. Ele só fecha quando o estudante volta ao mapa ou inicia
+  uma nova sessão.
+- A questão apresentada deve vir do catálogo de atividades e da seleção determinística da
+  sessão; a IA não cria perguntas, alternativas ou gabaritos.
+- Antes da atividade, a aplicação envia a mensagem de ensino usando o material oficial do
+  conceito, sem chamada à Gemini. O estudante escolhe quando iniciar o questionário.
+- Sugestões de assunto só incluem conceitos anteriores do MVP que já foram apresentados; são
+  identificadas como revisão e não iniciam outra etapa.
+- Alternativas e envio de resposta de múltipla escolha ficam dentro do espaço do chat. A
+  avaliação continua usando o avaliador determinístico do tutor.
+- O botão "Preciso de uma dica" mostra no chat a próxima dica oficial da atividade. O agente
+  deve direcionar o estudante a esse botão quando perceber que ele precisa de uma pista.
+- As dicas oficiais não são enviadas ao modelo; somente a dica explicitamente aberta pelo
+  estudante aparece na conversa.
+- O agente deve manter o foco em Git e na atividade atual, redirecionando pedidos alheios
+  ao domínio.
+- O agente não pode declarar que executou comandos, avaliar respostas oficialmente,
+  alterar pontuação ou liberar conceitos.
+- A API só aceita como assunto de ensino a etapa atual ou um conceito anterior do MVP; não
+  fornece material de conceitos futuros.
+- A pontuação só muda pelo fluxo determinístico já definido nas specs 02 e 04.
+- O chat e seu histórico existem apenas na memória do navegador durante a atividade; não
+  são persistidos entre atividades ou sessões.
+- Cada mensagem do estudante pode conter até 1.200 caracteres e o contexto enviado não
+  inclui nome, e-mail ou identificador pessoal.
+- O endpoint limita o histórico enviado às últimas 8 mensagens e valida os campos recebidos.
+- A chave permanece em variável de ambiente server-side, sem prefixo `NEXT_PUBLIC_`.
+- A interface deve informar que o estudante não deve enviar dados pessoais e que conversar
+  com o agente não altera a pontuação.
+- Se a chave estiver ausente, inválida, se a cota for excedida ou se a API estiver
+  indisponível, a interface deve informar que o tutor de conversa está indisponível e
+  preservar a pergunta para nova tentativa. O material oficial, as dicas e as atividades
+  continuam disponíveis.
+- O MVP destina-se a execução local/demonstração; publicação pública requer limites de uso
+  e proteção contra abuso no servidor.
+
+## Dados e estados
+
+O cliente envia o identificador da etapa atual, do assunto da conversa, da atividade, o número de tentativas, as
+dicas usadas, o resultado da avaliação e as últimas mensagens. O servidor valida que o assunto é a etapa atual ou uma etapa anterior do MVP e busca o material
+didático e a questão no catálogo confiável; não recebe do navegador as respostas corretas
+nem as dicas fechadas. Nada é salvo no servidor ou no cliente após a atividade.
+
+## Tratamento de erros e limites
+
+- `GEMINI_API_KEY` ausente: retornar erro de configuração explícito.
+- Entrada inválida ou acima do limite: rejeitar antes de chamar a Gemini.
+- Chave inválida ou sem permissão: informar problema de autenticação/configuração.
+- Cota excedida: informar indisponibilidade temporária e permitir tentar novamente.
+- Falha de rede, resposta inválida ou erro upstream: informar falha sem expor chave,
+  cabeçalhos, prompt interno ou detalhes sensíveis.
+- Respostas do agente podem conter erros; o avaliador do sistema continua sendo a fonte
+  oficial para acertos e pontuação.
+
+## Cenários de aceitação
+
+### Cenário: orientação contextual
+- Dado que o estudante está numa atividade de `git add`
+- Quando pergunta por que precisa preparar arquivos antes do commit
+- Então o agente explica a staging area em português e orienta o próximo raciocínio sem
+  alterar a pontuação
+
+### Cenário: tutor envia questão cadastrada
+- Dado que o agente já ensinou o conceito usando os materiais oficiais
+- Quando o estudante escolhe "Fazer questionário" abaixo do mapa
+- Então uma atividade selecionada do catálogo aparece dentro do chat e a resposta é
+verificada pelo avaliador determinístico existente
+
+### Cenário: iniciar pelo chat sem abrir o questionário
+- Dado que o estudante abre o tutor
+- Quando a sessão começa
+- Então o conteúdo principal é a conversa de aprendizagem e o questionário continua fechado
+
+### Cenário: revisão de conceito anterior
+- Dado que um conceito de etapa anterior já foi apresentado
+- Quando o estudante escolhe rever esse conceito
+- Então a conversa usa o material oficial desse conceito
+- E o bloco e a atividade da etapa atual permanecem inalterados
+
+### Cenário: pergunta sobre conceito futuro
+- Dado que o estudante está numa etapa anterior a `git add`
+- Quando pergunta como usar `git add`
+- Então o agente informa brevemente que o assunto será visto em outra etapa e retoma o conceito atual
+
+### Cenário: API recusa conceito futuro
+- Dado que o contexto da etapa atual é "Git"
+- Quando uma solicitação tenta usar "git add" como assunto de ensino
+- Então a API rejeita a solicitação sem chamar a Gemini API
+
+### Cenário: aula oficial enviada no chat sem Gemini
+- Dado que o estudante abre uma etapa
+- Quando o chat é exibido
+- Então apresenta introdução, resumo, mudanças, exemplo e reflexão cadastrados
+- E nenhuma chamada à Gemini é feita para enviar essa mensagem
+
+### Cenário: dica pedida no chat
+- Dado que há dicas restantes para a atividade
+- Quando o estudante clica em "Preciso de uma dica"
+- Então a próxima dica cadastrada aparece como mensagem do tutor no chat e o evento
+`help_request` é registrado pelas regras do modelo do aluno
+
+### Cenário: agente recomenda pedir uma dica
+- Dado que o estudante diz que está com dificuldade
+- Quando o agente responde
+- Então orienta o estudante a usar o botão "Preciso de uma dica" sem inventar nem revelar
+dicas ainda fechadas
+
+### Cenário: segredo server-side
+- Dado que `GEMINI_API_KEY` está configurada
+- Quando o navegador envia uma mensagem ao endpoint do tutor
+- Então a chave não aparece no bundle cliente nem na resposta HTTP
+
+### Cenário: sem chave configurada
+- Dado que `GEMINI_API_KEY` está ausente
+- Quando o estudante envia uma mensagem
+- Então recebe uma indicação clara para configurar a variável, sem resposta simulada
+
+### Cenário: limite de entrada
+- Dado que a mensagem contém mais de 1.200 caracteres
+- Quando o estudante tenta enviá-la
+- Então a interface bloqueia o envio e informa o limite
+
+### Cenário: falha ou cota excedida
+- Dado que a Gemini API retorna erro ou não está disponível
+- Quando o estudante envia uma mensagem
+- Então o chat informa que o tutor de conversa está indisponível, preserva o texto para
+  nova tentativa e mantém o material e o questionário acessíveis sem alterar o modelo do aluno
+
+## Fora de escopo
+
+- Avaliação oficial de respostas pelo agente.
+- Geração de questionários ou gabaritos pela IA.
+- Execução de ferramentas ou comandos pelo modelo.
+- Persistência de conversas ou identificação de estudantes.
+- Streaming de tokens, autenticação de usuários e controles de abuso para implantação
+  pública.
+
+## Evidência de validação
+
+- Testes automatizados para validação de payload e limites.
+- Lint e build de produção.
+- Verificação manual do fluxo com uma chave local, sem registrar ou compartilhar a chave.
+- Verificação do questionário e das dicas cadastradas no espaço do chat.

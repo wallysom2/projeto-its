@@ -4,16 +4,24 @@ interface Props {
   context: string;
   /** Minutos desde o início da sessão (null antes de o relógio começar no navegador). */
   minutes: number | null;
+  onHome: () => void;
   onEnd?: () => void;
 }
 
 /** Cabeçalho comum das telas: marca, contexto, relógio da sessão e "Encerrar". */
-export function AppHeader({ context, minutes, onEnd }: Props) {
+export function AppHeader({ context, minutes, onHome, onEnd }: Props) {
   const elapsed = Math.min(minutes ?? 0, SESSION_MINUTES);
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-6 py-3.5 sm:px-10">
       <div className="flex items-baseline gap-3">
-        <span className="font-display text-2xl font-bold tracking-[-0.03em]">Ramo</span>
+        <button
+          type="button"
+          className="font-display cursor-pointer border-0 bg-transparent p-0 text-2xl font-bold tracking-[-0.03em] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onClick={onHome}
+          aria-label="Ramo — ir para a página inicial"
+        >
+          Ramo
+        </button>
         <span className="text-[13px] text-ink-muted">{context}</span>
       </div>
       <div className="flex items-center gap-4">
