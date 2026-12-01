@@ -199,6 +199,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           hintWorth={correctValueNow(progress)}
           nextHint={activity.hints[progress.hintsUsed] ?? ""}
           practiceStarted={practiceStarted}
+          previousConcept={state.previousConcept}
           onHint={() => dispatch({ type: "hint", now: now() })}
         />
       </div>

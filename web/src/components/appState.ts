@@ -39,6 +39,12 @@ interface TerminalUi {
   stage: { plan: StagePlan; changes: Change[] } | null;
 }
 
+/** Conceito recém-concluído, para mostrar um aviso de transição no início do chat do próximo. */
+export interface PreviousConcept {
+  conceptId: ConceptId;
+  score: number;
+}
+
 export interface AppState extends TerminalUi {
   screen: Screen;
   session: Session;
@@ -63,6 +69,8 @@ export interface AppState extends TerminalUi {
   timeNoticeDismissed: boolean;
   /** O estudante pode desligar o lembrete de pausa (pomodoro); vem ligado por padrão. */
   pomodoroEnabled: boolean;
+  /** Preenchido só na transição para um conceito novo (mostra um aviso no chat). */
+  previousConcept: PreviousConcept | null;
 }
 
 export type Action =
@@ -119,6 +127,7 @@ function withActivity(state: AppState, session: Session, screen: Screen): AppSta
     evaluation: null,
     lastRecord: null,
     reviewDismissed: false,
+    previousConcept: null,
   };
 }
 
@@ -146,6 +155,7 @@ export function initialAppState(now = 0): AppState {
     quizOpen: false,
     timeNoticeDismissed: false,
     pomodoroEnabled: true,
+    previousConcept: null,
   };
 }
 
@@ -175,7 +185,19 @@ function afterActivity(state: AppState, session: Session, wasReviewing: boolean)
     };
   }
   if (!session.current) {
-    return startTutorSession(state, session);
+    // Bloco terminou: se o próximo passo for um conceito diferente, fecha o questionário e
+    // avisa no chat qual conceito foi concluído (em vez de só trocar de assunto em silêncio).
+    const previousConceptId = state.session.block?.conceptId;
+    const started = startTutorSession(state, session);
+    if (previousConceptId && started.session.block?.conceptId !== previousConceptId) {
+      return {
+        ...started,
+        quizOpen: false,
+        selectedConcept: null,
+        previousConcept: { conceptId: previousConceptId, score: session.scores[previousConceptId] },
+      };
+    }
+    return started;
   }
   return withActivity(state, session, "pratica");
 }
@@ -355,8 +377,14 @@ export function reducer(state: AppState, action: Action): AppState {
     /** O estudante já consolidou o conceito atual (80+) e escolhe seguir, sem esperar o bloco terminar. */
     case "advanceToNextConcept": {
       if (state.screen !== "pratica" || !session.block || session.scores[session.block.conceptId] < MASTERY_THRESHOLD) return state;
+      const previousConceptId = session.block.conceptId;
       const cleared = { ...session, block: null, current: null, resume: null };
-      return { ...startTutorSession(state, cleared), quizOpen: false, selectedConcept: null };
+      return {
+        ...startTutorSession(state, cleared),
+        quizOpen: false,
+        selectedConcept: null,
+        previousConcept: { conceptId: previousConceptId, score: session.scores[previousConceptId] },
+      };
     }
 
     case "togglePomodoro":
