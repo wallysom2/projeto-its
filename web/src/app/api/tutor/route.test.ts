@@ -264,6 +264,53 @@ describe("endpoint do chat tutor (spec 07)", () => {
     });
   });
 
+  describe("bloqueio de gabarito (D-037)", () => {
+    const quiz = { ...requestBody.context, practiceStarted: true };
+
+    it("recusa pedido de resposta sem chamar o modelo", async () => {
+      vi.stubEnv("OPENAI_API_KEY", "test-key");
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+      const response = await POST(tutorRequest({ ...requestBody, message: "Qual é a resposta certa? Só a letra.", context: quiz }));
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.blocked).toBe("request");
+      expect(body.reply).toContain("Preciso de uma dica");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("troca a resposta do modelo que parafraseia a alternativa certa", async () => {
+      vi.stubEnv("OPENAI_API_KEY", "test-key");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          openAIReply("Pense em qual opção combina com voltar a uma versão anterior quando uma mudança quebra o projeto."),
+        ),
+      );
+      const response = await POST(tutorRequest({ ...requestBody, message: "Me ajuda a pensar?", context: quiz }));
+
+      const body = await response.json();
+      expect(body.blocked).toBe("leak");
+      expect(body.reply).not.toContain("versão anterior");
+    });
+
+    it("não bloqueia com o questionário fechado nem depois do acerto", async () => {
+      vi.stubEnv("OPENAI_API_KEY", "test-key");
+      const fetchMock = vi.fn().mockImplementation(async () => openAIReply("A alternativa C está certa porque recupera versões."));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const fechado = await POST(tutorRequest({ ...requestBody, message: "Qual a resposta certa?" }));
+      expect((await fechado.json()).blocked).toBeUndefined();
+
+      const resolvido = await POST(
+        tutorRequest({ ...requestBody, message: "Qual a resposta certa?", context: { ...quiz, outcome: "correct" } }),
+      );
+      expect((await resolvido.json()).blocked).toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe("Gemini (TUTOR_PROVIDER=gemini)", () => {
     it("envia a chave somente no cabeçalho server-side e devolve texto", async () => {
       vi.stubEnv("TUTOR_PROVIDER", "gemini");
