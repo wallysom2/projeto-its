@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { displayLabel, getConcept, type ConceptId } from "@/domain/concepts";
+import { conceptStepLabel, displayLabel, getConcept, type ConceptId } from "@/domain/concepts";
 import { CONCEPT_INTROS } from "@/content/intros";
 import { getPresentation } from "@/content/presentations";
 import { FormattedText } from "./FormattedText";
@@ -45,7 +45,7 @@ function lessonMessage(conceptId: ConceptId): string {
     presentation.syntax ? `Sintaxe: ${presentation.syntax}` : undefined,
     presentation.example ? `Exemplo:\n${presentation.example.content}` : undefined,
     `Para pensar: ${presentation.reflect}`,
-    "Leia com calma e, se quiser, tire dúvidas no chat do tutor, no botão do canto da tela. Quando se sentir pronto, use Fazer questionário abaixo do mapa.",
+    "Leia com calma e, se quiser, tire dúvidas no chat do tutor, no botão do canto da tela.",
   ];
   return parts.filter((part): part is string => Boolean(part)).join("\n\n");
 }
@@ -58,6 +58,8 @@ interface Props {
   hintsRemaining: number;
   hintWorth: number;
   practiceStarted: boolean;
+  /** Abre o questionário do conceito atual (mesma ação do botão abaixo do mapa). */
+  onStartQuiz: () => void;
   onHint: () => void;
   /** Todas as dicas oficiais da atividade; as `context.hintsUsed` primeiras já foram abertas. */
   hints: readonly string[];
@@ -77,6 +79,7 @@ export function TutorChat({
   hintsRemaining,
   hintWorth,
   practiceStarted,
+  onStartQuiz,
   onHint,
   hints,
   previousConcept,
@@ -102,10 +105,12 @@ export function TutorChat({
   return (
     <div className="flex w-full flex-col">
       <section className="rm-panel flex flex-col gap-4 p-4 sm:p-6" aria-labelledby="tutor-lesson-title">
-        <header className="flex flex-col gap-1 border-b border-line pb-4">
-          <span className="rm-eyebrow">Aprendizagem guiada · {context.concept}</span>
-          <h1 id="tutor-lesson-title" className="m-0 text-lg font-semibold">
-            {reviewing ? `Revisão: ${lessonLabel}` : `Aula de ${lessonLabel}`}
+        <header className="flex flex-col gap-1.5 border-b border-line pb-4">
+          <span className="rm-eyebrow text-accent!">
+            {reviewing ? `Revisão · você está em ${conceptStepLabel(context.conceptId)}` : "Aprendizagem guiada · Conceito atual"}
+          </span>
+          <h1 id="tutor-lesson-title" className="m-0 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            {reviewing ? `Revisão: ${lessonLabel}` : conceptStepLabel(context.conceptId)}
           </h1>
           <p className="m-0 text-sm text-ink-muted">
             Leia o material da aula, tire dúvidas com o tutor no botão do canto da tela e faça o questionário quando estiver pronto.
@@ -130,12 +135,31 @@ export function TutorChat({
             <p className="m-0 mt-3 whitespace-pre-wrap text-[15px] leading-7 text-ink">
               <FormattedText text={lessonMessage(lessonConceptId)} />
             </p>
+            {!practiceStarted && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-accent/20 pt-4">
+                {reviewing ? (
+                  <>
+                    <span className="text-xs text-ink-muted">Esta é uma revisão. O questionário continua sendo de {context.concept}.</span>
+                    <button type="button" className="rm-btn" onClick={() => setReviewConceptId(null)}>
+                      Voltar para {context.concept}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-xs text-ink-muted">Pronto para testar o que aprendeu?</span>
+                    <button type="button" className="rm-btn rm-btn--primary" onClick={onStartQuiz}>
+                      Fazer questionário
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </article>
 
           {!practiceStarted && (
             <div className="flex max-w-[78ch] flex-wrap items-center gap-3 rounded-xl bg-surface-sunk px-4 py-3 text-sm leading-6">
               <span className="min-w-0 flex-1">
-                Ficou com dúvida? Pergunte ao tutor. Para iniciar o questionário sobre {context.concept}, use o botão abaixo do mapa.
+                Ficou com dúvida? Pergunte ao tutor antes de fazer o questionário.
               </span>
               <button type="button" className="rm-btn" onClick={() => setChatOpen(true)}>
                 Perguntar ao tutor
@@ -143,7 +167,7 @@ export function TutorChat({
             </div>
           )}
 
-          {!practiceStarted && (topics.length > 0 || reviewing) && (
+          {!practiceStarted && topics.length > 0 && (
             <div className="flex flex-wrap items-center gap-2" aria-label="Etapas anteriores para revisão">
               <span className="text-xs text-ink-muted">Rever etapa anterior:</span>
               {topics.map((topic) => (
@@ -157,11 +181,6 @@ export function TutorChat({
                   {topic.label}
                 </button>
               ))}
-              {reviewing && (
-                <button type="button" className="rm-btn rm-btn--ghost text-xs" onClick={() => setReviewConceptId(null)}>
-                  Voltar para {context.concept}
-                </button>
-              )}
             </div>
           )}
         </div>
