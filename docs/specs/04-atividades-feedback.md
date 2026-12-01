@@ -158,6 +158,13 @@ Toda atividade mostra uma linha com o motivo, gerada das regras acima. Exemplos:
 - Então recebe parcial (+15), vê "✔ README.md preparado / ✘ existe 1 commit"
 - E, se verificar de novo sem mudar nada, recebe `error_after_help` (−5)
 
+### Cenário: questões de previsão e de correção (D-037)
+- Dado um conceito de comando (ex.: `git add`)
+- Então ele tem, além das simulações de roteiro, uma questão "o que acontece se…?" (`-p1`,
+  múltipla escolha) e uma tarefa "corrija o erro" (`-fix`, terminal com um deslize comum no
+  estado inicial)
+- E as atividades são servidas nesta ordem: primeira tarefa, `-p1`, `-fix`, demais
+
 ### Cenário: caderno passo a passo
 - Dado uma tarefa de terminal em que o estudante já fez 5 verificações sem acertar
 - Então a tela mostra o "Caderno passo a passo": os comandos da solução, em ordem, cada um

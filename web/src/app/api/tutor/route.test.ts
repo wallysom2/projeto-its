@@ -68,8 +68,9 @@ describe("endpoint do chat tutor (spec 07)", () => {
     expect(JSON.stringify(body)).not.toContain("test-key");
     const request = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
     const grounding = request.systemInstruction.parts[0].text as string;
-    expect(grounding).toContain("Versionamento de código é registrar");
+    expect(grounding).toContain("O versionamento de código resolve isso guardando cada versão");
     expect(grounding).toContain("Qual destas situações é o melhor exemplo");
+    expect(grounding).toContain("Achar que versionar é só guardar cópias"); // erro comum do material oficial
     expect(grounding).not.toContain("Pense no que significa ter");
   });
 
@@ -89,7 +90,7 @@ describe("endpoint do chat tutor (spec 07)", () => {
 
     const request = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
     const grounding = request.systemInstruction.parts[0].text as string;
-    expect(grounding).toContain("Versionamento de código é registrar");
+    expect(grounding).toContain("O versionamento de código resolve isso guardando cada versão");
     expect(grounding).toContain("A aplicação só apresentará a atividade oficial");
     expect(grounding).not.toContain("Qual destas situações é o melhor exemplo");
   });

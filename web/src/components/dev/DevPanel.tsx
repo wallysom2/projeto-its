@@ -24,6 +24,9 @@ export function DevPanel({ state, dispatch }: { state: AppState; dispatch: (a: A
             <button type="button" className="rm-btn rm-btn--ghost text-xs" onClick={() => dispatch({ type: "restart", now: Date.now() })}>
               Reiniciar
             </button>
+            <button type="button" className="rm-btn rm-btn--ghost text-xs" onClick={() => dispatch({ type: "newSession", now: Date.now() })}>
+              Nova sessão
+            </button>
           </div>
           {canAutoSolve && (
             <button

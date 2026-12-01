@@ -308,3 +308,28 @@ describe("autorregulação e relógio (D-031)", () => {
     expect(s.timeNoticeDismissed).toBe(false);
   });
 });
+
+describe("revisão rápida no começo da nova sessão (D-036)", () => {
+  it("a nova sessão abre com a revisão e depois segue para o próximo conceito", () => {
+    let s = withScores({ versionamento: 90, git: 90 });
+    s = apply(s, { type: "newSession", now: 9000 });
+    expect(s.screen).toBe("revisao");
+    expect(currentActivity(s.session)?.conceptId).toBe("versionamento");
+    s = apply(answerRight(s), { type: "next" });
+    expect(s.screen).toBe("revisao");
+    expect(currentActivity(s.session)?.conceptId).toBe("git");
+    s = apply(answerRight(s), { type: "next" });
+    expect(s.screen).toBe("pratica");
+    expect(s.session.block).toMatchObject({ conceptId: "repositorio-git" });
+    expect(s.previousConcept).toBeNull();
+  });
+
+  it("errar na revisão rebaixa o conceito e ele volta a ser estudado", () => {
+    let s = withScores({ versionamento: 85 });
+    s = apply(s, { type: "newSession", now: 9000 });
+    for (let i = 0; i < 3; i++) s = answerWrong(s); // -10, -5, -5
+    expect(s.session.scores.versionamento).toBe(65);
+    s = apply(answerRight(s), { type: "next" });
+    expect(s.session.scores.versionamento).toBe(80); // +15 por acertar depois de errar
+  });
+});

@@ -158,6 +158,7 @@ export async function POST(request: Request) {
     changes: presentation.changes,
     unchanged: presentation.unchanged,
     example: presentation.example?.content,
+    commonMistake: presentation.commonMistake,
     reflectionQuestion: presentation.reflect,
   };
   const activityMaterial = {

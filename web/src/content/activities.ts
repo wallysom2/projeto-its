@@ -82,6 +82,31 @@ const linkedBehind = (() => {
   return { ...linked, hosted: colleague.hosted };
 })();
 
+/** Pasta vazia, com o projeto já publicado no remoto. */
+const cloneStart: RepoState = {
+  ...emptyRepo(),
+  hosted: { [REMOTE_URL]: hostRepo(REMOTE_URL, build({ "README.md": "# Projeto", "app.js": "console.log('oi');" }, "git init", "git add .", 'git commit -m "Primeira versão"')) },
+};
+
+/** A correção do hotfix já entrou em main, mas ainda não em develop. */
+const hotfixOnlyInMain = build(
+  { "README.md": "# Projeto" },
+  "git init",
+  "git add .",
+  'git commit -m "Primeira versão"',
+  "git switch -c develop",
+  "touch nova.md",
+  "git add nova.md",
+  'git commit -m "Nova funcionalidade em andamento"',
+  "git switch main",
+  "git switch -c hotfix/erro-login",
+  "touch corrige.md",
+  "git add corrige.md",
+  'git commit -m "Corrige erro de login"',
+  "git switch main",
+  "git merge --no-ff hotfix/erro-login",
+);
+
 const worktreeBase = replayFrom(branchBase, "git worktree add ../projeto-hotfix -b hotfix");
 const worktreeFixed = replayFrom(worktreeBase, "cd ../projeto-hotfix", "touch corrige.md", "git add corrige.md", 'git commit -m "Corrige o bug"', "cd ../projeto");
 
@@ -612,6 +637,161 @@ const CHOICE_ACTIVITIES: ChoiceActivity[] = [
       "Onde o commit é criado: no seu computador ou no servidor?",
       "Existem dois repositórios: o local e o remoto. O commit nasce em um deles.",
       "A alternativa certa diz que o commit só chega ao remoto quando você o envia.",
+    ],
+  ),
+
+  // "O que acontece se...?": prever o resultado de um comando nos conceitos de comando
+  choice(
+    "git-init-clone-p1",
+    "git-init-clone",
+    "Esta pasta já é um repositório Git e tem 2 commits. Sem querer, você roda de novo:\n`$ git init`\nO que acontece?",
+    [
+      ["O histórico é apagado e o repositório recomeça vazio.", "Não: o git init num repositório existente não apaga nada. É um medo comum, mas o histórico continua intacto."],
+      ["O Git avisa que o repositório foi reinicializado e nada se perde.", "Correto: aparece \"Reinitialized existing Git repository\" e os commits continuam lá. Rodar git init de novo é inofensivo."],
+      ["O Git mostra um erro e bloqueia a pasta até você apagar a .git.", "Não há erro: o comando só confirma que o repositório já existia."],
+      ["Cria um segundo repositório dentro do primeiro, com outra pasta .git.", "Não: uma pasta tem uma única .git. O comando reaproveita a que já existe."],
+    ],
+    1,
+    [
+      "Pense no que o git init cria e se ele precisa criar de novo algo que já existe.",
+      "A pasta .git guarda o histórico. O comando só a cria quando ela ainda não existe.",
+      "A alternativa certa fala em reinicializar um repositório existente, sem perder nada.",
+    ],
+  ),
+  choice(
+    "git-status-p1",
+    "git-status",
+    "Você acabou de criar um arquivo novo e nunca o adicionou ao Git:\n`$ touch notas.txt`\n`$ git status`\nEm qual seção o git status mostra o notas.txt?",
+    [
+      ["Changes to be committed", "Essa seção lista o que já está na staging area. O notas.txt nunca passou pelo git add."],
+      ["Changes not staged for commit", "Essa seção é de arquivos que o Git já rastreia e que foram modificados. O notas.txt é novo."],
+      ["Untracked files", "Correto: um arquivo novo, que o Git ainda não rastreia, fica em Untracked files até o primeiro git add."],
+      ["Em nenhuma: o git status só mostra arquivos que já foram commitados.", "Ele mostra também os arquivos novos, em Untracked files, justamente para você não esquecer deles."],
+    ],
+    2,
+    [
+      "O Git ainda não conhece esse arquivo: ele nunca foi rastreado.",
+      "Existe uma seção própria para arquivos que o Git ainda não acompanha.",
+      "A alternativa certa fala em arquivos não rastreados (untracked).",
+    ],
+  ),
+  choice(
+    "git-add-p1",
+    "git-add",
+    "O README.md já foi commitado, mas você o editou depois. Há também um arquivo novo, estilo.css, que nunca foi adicionado. Você roda:\n`$ git add .`\nO que vai para a staging area?",
+    [
+      ["Só o README.md, porque o git add . só pega arquivos que já estão no histórico.", "Não: o ponto significa a pasta inteira, e isso inclui os arquivos novos."],
+      ["Só o estilo.css, porque o README.md já foi commitado.", "Não: o README.md foi modificado depois do commit, então a versão nova também precisa ser preparada."],
+      ["Nada: o git add . só marca os arquivos e a staging area só enche no git commit.", "Não: é o próprio git add que preenche a staging area. O commit só grava o que já está lá."],
+      ["Os dois: a versão nova do README.md e o estilo.css.", "Correto: git add . prepara tudo o que mudou na pasta, arquivos modificados e arquivos novos."],
+    ],
+    3,
+    [
+      "O ponto (.) representa a pasta atual inteira, não só alguns arquivos.",
+      "Pense nos dois tipos de mudança: arquivo modificado e arquivo novo. O git add . trata os dois.",
+      "A alternativa certa inclui o README.md modificado e o arquivo novo.",
+    ],
+  ),
+  choice(
+    "git-commit-p1",
+    "git-commit",
+    "Você editou o app.js, mas ainda não rodou git add. Aí digita:\n`$ git commit -m 'Corrige o cálculo'`\nO que acontece?",
+    [
+      ["O commit é criado com a edição do app.js, porque o Git vê que o arquivo mudou.", "O Git só grava no commit o que está na staging area. Ver que o arquivo mudou não basta."],
+      ["Nenhum commit é criado: o Git avisa que não há nada preparado e lembra do git add.", "Correto: sem nada na staging area não há o que gravar. O app.js está modificado, mas não foi adicionado."],
+      ["O Git adiciona o app.js sozinho e cria o commit.", "Isso exigiria a opção -a, que não foi usada. Com -m sozinho, nada é adicionado."],
+      ["Um commit vazio é criado, só com a mensagem.", "O Git recusa commit sem mudanças preparadas, a não ser que se force de propósito."],
+    ],
+    1,
+    [
+      "O commit leva o que estiver na staging area. O que você colocou lá?",
+      "Editar um arquivo não o coloca na staging area; quem faz isso é o git add.",
+      "A staging area está vazia, então o commit não tem o que gravar.",
+    ],
+  ),
+  choice(
+    "branch-p1",
+    "branch",
+    "Você está em main e cria uma branch, mas não troca para ela:\n`$ git branch feature/login`\n`$ touch login.md`\n`$ git add login.md`\n`$ git commit -m 'Adiciona login'`\nEm qual branch o commit é criado?",
+    [
+      ["Em main, porque git branch cria a branch mas o HEAD continua onde estava.", "Correto: o HEAD só muda com git switch. O commit avança o ponteiro da branch em que você está, a main."],
+      ["Em feature/login, porque ela é a branch mais nova.", "Criar a branch não move o HEAD. Para ir até ela é preciso git switch (ou criá-la com git switch -c)."],
+      ["Nas duas ao mesmo tempo, porque apontam para o mesmo commit.", "Um commit avança apenas o ponteiro da branch em que o HEAD está. A outra fica onde estava."],
+      ["Em nenhuma: sem git switch o Git não deixa fazer commit.", "O Git deixa: você continua em main e o commit entra nela."],
+    ],
+    0,
+    [
+      "Qual comando muda o HEAD de branch: git branch ou git switch?",
+      "git branch só cria o ponteiro; o HEAD continua na branch em que você estava.",
+      "Como você nunca trocou de branch, o HEAD ainda está em main.",
+    ],
+  ),
+  choice(
+    "git-merge-p1",
+    "git-merge",
+    "A feature/login está um commit à frente de main (ela tem o login.md). Você está em feature/login e roda:\n`$ git merge main`\nO que acontece?",
+    [
+      ["A main recebe o login.md.", "O merge sempre traz commits PARA a branch atual. Quem receberia seria a feature/login, não a main."],
+      ["Surge um conflito, porque as duas branches são diferentes.", "Conflito só aparece quando as duas mudam o mesmo trecho. Aqui a main não tem nada que a feature não tenha."],
+      ["O Git avisa Already up to date: a main não tem commits novos para trazer.", "Correto: o merge traz os commits da outra branch para a atual, e a main não tem nada que a feature/login já não tenha."],
+      ["Cria um commit de merge vazio ligando as duas branches.", "Não é criado commit: não há nada para juntar, então o Git só informa que já está atualizado."],
+    ],
+    2,
+    [
+      "O merge traz commits da branch indicada para a branch em que você está.",
+      "Compare: a main tem algum commit que a feature/login não tenha?",
+      "Se a outra branch não tem nada novo, o Git só avisa que já está atualizado.",
+    ],
+  ),
+  choice(
+    "gitflow-p1",
+    "gitflow",
+    "Você terminou a feature/busca, que ainda não passou por develop nem por uma release. Estando em main, roda:\n`$ git merge --no-ff feature/busca`\nO que isso causa no GitFlow?",
+    [
+      ["Nada de errado: no GitFlow as features entram direto em main.", "Não: em main ficam só as versões de produção. As features entram em develop."],
+      ["A funcionalidade vai direto para main (produção), pulando develop e a release.", "Correto: o Git não impede, mas o fluxo foi quebrado: código não validado chega à produção e a develop fica sem a feature."],
+      ["O Git recusa o merge, porque features só podem ser integradas em develop.", "O Git não conhece o GitFlow: ele é uma convenção da equipe. O comando funciona; o problema é do fluxo."],
+      ["A develop é atualizada automaticamente com a feature.", "Nenhuma outra branch muda sozinha: o merge afeta só a branch em que você está (main)."],
+    ],
+    1,
+    [
+      "No GitFlow, a main guarda o que já está em produção.",
+      "As features passam por develop antes de chegarem a main.",
+      "O Git não impõe o GitFlow; o erro está em pular as etapas do fluxo.",
+    ],
+  ),
+  choice(
+    "sincronizacao-remoto-p1",
+    "sincronizacao-remoto",
+    "Você fez 1 commit local que ainda não enviou. Sua colega enviou outro commit ao remoto. Você roda:\n`$ git pull`\nO que acontece com o seu commit?",
+    [
+      ["Ele é apagado: o pull substitui o seu projeto pelo do remoto.", "O pull não apaga commits locais; ele traz os do remoto e junta com os seus."],
+      ["O pull falha sempre que há um commit local ainda não enviado.", "Falha só se mudanças não commitadas atrapalharem. Com commits locais, o pull funciona e junta as duas linhas."],
+      ["Ele é enviado ao remoto automaticamente, junto com o pull.", "O pull só traz commits. Para enviar o seu, é preciso um git push depois."],
+      ["Ele continua no seu projeto: o Git traz o commit dela e junta as duas linhas num commit de merge.", "Correto: git pull é buscar + juntar. O resultado são os dois trabalhos no seu histórico, o seu ainda por enviar."],
+    ],
+    3,
+    [
+      "O pull traz commits do remoto; ele não descarta os seus.",
+      "Quando os dois lados andaram, o Git junta as duas linhas, como num merge.",
+      "A alternativa certa fala em juntar os dois trabalhos num commit de merge.",
+    ],
+  ),
+  choice(
+    "git-worktree-p1",
+    "git-worktree",
+    "A branch hotfix está aberta em ../projeto-hotfix e a correção dela já foi integrada em main. Você remove a pasta:\n`$ git worktree remove ../projeto-hotfix`\nO que acontece com a branch hotfix e seus commits?",
+    [
+      ["Continuam existindo: só a pasta (árvore de trabalho) é removida.", "Correto: a branch e o histórico ficam no repositório. Apagar a branch é outro comando, git branch -d."],
+      ["A branch hotfix é apagada junto, mas os commits ficam em main.", "O git worktree remove não mexe em branches. Apagar a branch exige git branch -d."],
+      ["Os commits da hotfix são apagados do histórico.", "O histórico é compartilhado por todas as pastas e permanece; remover a pasta não apaga commits."],
+      ["O Git recusa remover, porque a branch hotfix ainda existe.", "Dá para remover: o comando só falha se a pasta tiver mudanças não commitadas ou se for a principal ou a atual."],
+    ],
+    0,
+    [
+      "Uma árvore de trabalho é só uma pasta com os arquivos de uma branch.",
+      "Branches e commits pertencem ao repositório, que é compartilhado por todas as pastas.",
+      "Remover a pasta não apaga a branch nem os commits.",
     ],
   ),
 ];
@@ -1197,6 +1377,196 @@ const TERMINAL_ACTIVITIES: TerminalActivity[] = [
       "Digite git merge hotfix, git worktree remove ../projeto-hotfix e git branch -d hotfix.",
     ],
   },
+
+  // "Corrija o erro": o estado inicial já tem um deslize comum; o estudante o resolve
+  {
+    id: "git-init-clone-fix",
+    conceptId: "git-init-clone",
+    kind: "terminal",
+    prompt:
+      "Você tentou copiar o projeto com `git clone https://github.com/ramo/projet.git` e o Git respondeu: fatal: repository not found. O endereço certo é https://github.com/ramo/projeto.git. Corrija o comando e confirme o endereço do remoto com git remote -v.",
+    initialState: cloneStart,
+    checks: [
+      { description: "O projeto foi copiado (a pasta é um repositório com o histórico do remoto)", test: ({ state }) => state.initialized && state.commits.length > 0 },
+      { description: "O origin aponta para https://github.com/ramo/projeto.git", test: ({ state }) => state.origin === REMOTE_URL },
+      { description: "Você conferiu o endereço com git remote -v", test: (ctx) => ran(ctx, "git remote -v") },
+    ],
+    solution: [`git clone ${REMOTE_URL}`, "git remote -v"],
+    hints: [
+      "O Git não encontrou repositório nesse endereço. Confira a URL letra por letra.",
+      "O nome do repositório termina em projeto.git, com o o final.",
+      `Digite git clone ${REMOTE_URL} e depois git remote -v.`,
+    ],
+  },
+  {
+    id: "git-status-fix",
+    conceptId: "git-status",
+    kind: "terminal",
+    prompt:
+      "Você commitou o index.html e publicou o site, mas o estilo.css não foi junto. Use git status para descobrir por que ele ficou de fora e faça um novo commit que o inclua.",
+    initialState: build({ "index.html": "<h1>Loja</h1>" }, "git init", "git add .", 'git commit -m "Adiciona a home"', "touch estilo.css"),
+    checks: [
+      { description: "Você conferiu o estado com git status", test: (ctx) => ran(ctx, "git status") },
+      { description: "O estilo.css entrou no histórico", test: ({ state }) => "estilo.css" in headSnapshot(state) },
+      { description: "Existem dois commits", test: ({ state }) => state.commits.length >= 2 },
+    ],
+    solution: ["git status", "git add estilo.css", 'git commit -m "Adiciona o estilo"'],
+    hints: [
+      "Comece com git status: ele mostra o que o Git ainda não acompanha.",
+      "O estilo.css aparece em Untracked files: foi criado, mas nunca adicionado.",
+      'Digite git status, git add estilo.css e git commit -m "Adiciona o estilo".',
+    ],
+  },
+  {
+    id: "git-add-fix",
+    conceptId: "git-add",
+    kind: "terminal",
+    prompt:
+      "Você preparou o README.md, mas o editou de novo antes do commit. O commit saiu com a versão antiga e o git status mostra o README.md modificado. Faça a versão mais recente entrar no histórico.",
+    initialState: build(
+      { "README.md": "# Receitas" },
+      "git init",
+      "git add .",
+      'git commit -m "Primeira versão"',
+      "edit README.md",
+      "git add README.md",
+      "edit README.md",
+      'git commit -m "Atualiza o README"',
+    ),
+    checks: [
+      { description: "A versão mais recente do README.md está no último commit", test: ({ state }) => headSnapshot(state)["README.md"] === state.workingDir["README.md"] },
+      { description: "Existem três commits", test: ({ state }) => state.commits.length >= 3 },
+    ],
+    solution: ["git add README.md", 'git commit -m "Inclui a última edição"'],
+    hints: [
+      "O commit grava a versão que estava na staging area no momento do git add.",
+      "A edição nova ficou de fora: ela precisa de um novo git add e de um novo commit.",
+      'Digite git add README.md e git commit -m "Inclui a última edição".',
+    ],
+  },
+  {
+    id: "git-commit-fix",
+    conceptId: "git-commit",
+    kind: "terminal",
+    prompt:
+      "Você criou o aviso.md e rodou `git commit -m 'Adiciona aviso'`, mas nenhum commit foi criado: o Git disse que não havia nada preparado. Faça o commit que inclua o aviso.md.",
+    initialState: build({ "README.md": "# Site" }, "git init", "git add .", 'git commit -m "Primeira versão"', "touch aviso.md"),
+    checks: [
+      { description: "Existem dois commits", test: ({ state }) => state.commits.length >= 2 },
+      { description: "O aviso.md está no último commit", test: ({ state }) => "aviso.md" in headSnapshot(state) },
+    ],
+    solution: ["git add aviso.md", 'git commit -m "Adiciona aviso"'],
+    hints: [
+      "O git commit só grava o que está na staging area.",
+      "O aviso.md é novo: o Git ainda não o conhece. Falta um passo antes do commit.",
+      'Digite git add aviso.md e git commit -m "Adiciona aviso".',
+    ],
+  },
+  {
+    id: "branch-fix",
+    conceptId: "branch",
+    kind: "terminal",
+    prompt:
+      "Você alterou o README.md em main e tentou mudar para feature/login, mas o Git recusou: error: local changes would be overwritten by checkout. O README.md também é diferente na feature/login, e o Git não troca de branch com a sua mudança solta. Guarde o trabalho com um commit em main e depois vá para feature/login.",
+    initialState: build(
+      { "README.md": "# Projeto" },
+      "git init",
+      "git add .",
+      'git commit -m "Primeira versão"',
+      "git switch -c feature/login",
+      "edit README.md",
+      "git add README.md",
+      'git commit -m "Muda o README na feature"',
+      "git switch main",
+      "edit README.md",
+      "edit README.md",
+    ),
+    checks: [
+      { description: "O seu trabalho ficou guardado num commit em main", test: ({ state }) => (tipFiles(state, "main")["README.md"] ?? "").includes("edição 2") },
+      { description: "O HEAD está em feature/login", test: ({ state }) => state.head === "feature/login" },
+    ],
+    solution: ["git add README.md", 'git commit -m "Salva o trabalho em main"', "git switch feature/login"],
+    hints: [
+      "O Git não troca de branch se isso apagasse mudanças que ainda não foram guardadas.",
+      "Guarde a mudança num commit em main (git add e git commit) e só então troque de branch.",
+      'Digite git add README.md, git commit -m "Salva o trabalho em main" e git switch feature/login.',
+    ],
+  },
+  {
+    id: "git-merge-fix",
+    conceptId: "git-merge",
+    kind: "terminal",
+    prompt:
+      "Você estava em feature/login (que tem o login.md) e rodou `git merge main`, esperando levar o login para main. O Git só respondeu Already up to date, e a main continua sem o login.md. Faça o login chegar à main.",
+    initialState: replayFrom(featureAhead("feature/login", "login.md", "Adiciona tela de login"), "git switch feature/login"),
+    checks: [
+      { description: "A main recebeu o login.md", test: ({ state }) => "login.md" in tipFiles(state, "main") },
+      { description: "O HEAD está em main", test: ({ state }) => state.head === "main" },
+    ],
+    solution: ["git switch main", "git merge feature/login"],
+    hints: [
+      "O merge traz commits para a branch em que você está. Em qual branch você deve estar?",
+      "Troque para main e faça o merge da branch que tem o login.",
+      "Digite git switch main e git merge feature/login.",
+    ],
+  },
+  {
+    id: "gitflow-fix",
+    conceptId: "gitflow",
+    kind: "terminal",
+    prompt:
+      "A correção hotfix/erro-login foi integrada em main com --no-ff, mas ninguém a levou para develop, e no GitFlow o hotfix volta para as duas branches. Integre a hotfix em develop com --no-ff, sem perder o nova.md, e apague a branch hotfix/erro-login.",
+    initialState: hotfixOnlyInMain,
+    checks: [
+      { description: "A develop recebeu a correção num commit de merge", test: ({ state }) => state.commits.some((c) => c.mergeParentId !== undefined && c.branch === "develop") },
+      { description: "A develop tem a correção e a funcionalidade nova", test: ({ state }) => "corrige.md" in tipFiles(state, "develop") && "nova.md" in tipFiles(state, "develop") },
+      { description: "A branch hotfix/erro-login foi apagada", test: ({ state }) => !("hotfix/erro-login" in state.branches) },
+    ],
+    solution: ["git switch develop", "git merge --no-ff hotfix/erro-login", "git branch -d hotfix/erro-login"],
+    hints: [
+      "Correções urgentes (hotfix) voltam para main e também para develop.",
+      "Mude para develop, integre a hotfix com --no-ff e só depois apague a branch.",
+      "Digite git switch develop, git merge --no-ff hotfix/erro-login e git branch -d hotfix/erro-login.",
+    ],
+  },
+  {
+    id: "sincronizacao-remoto-fix",
+    conceptId: "sincronizacao-remoto",
+    kind: "terminal",
+    prompt:
+      "Você conectou o remoto com git remote add origin e tentou enviar com git push, mas o Git respondeu: fatal: The current branch main has no upstream branch. Envie a main de modo que ela fique vinculada à origin/main e confirme com git status.",
+    initialState: replayFrom({ ...branchBase, hosted: {} }, `git remote add origin ${REMOTE_URL}`),
+    checks: [
+      { description: "A main chegou ao remoto", test: ({ state }) => state.hosted[REMOTE_URL]?.branches.main === state.branches.main },
+      { description: "A main local ficou vinculada à origin/main", test: ({ state }) => state.upstream.includes("main") },
+      { description: "Você conferiu com git status", test: (ctx) => ran(ctx, "git status") },
+    ],
+    solution: ["git push -u origin main", "git status"],
+    hints: [
+      "É a primeira vez que a main é enviada: o Git ainda não sabe a qual branch do remoto ela corresponde.",
+      "Use git push com -u, o nome do remoto e o nome da branch.",
+      "Digite git push -u origin main e depois git status.",
+    ],
+  },
+  {
+    id: "git-worktree-fix",
+    conceptId: "git-worktree",
+    kind: "terminal",
+    prompt:
+      "A branch hotfix está aberta em ../projeto-hotfix. Você, na pasta projeto, tentou git switch hotfix e o Git recusou: fatal: 'hotfix' is already checked out at '~/projeto-hotfix'. Uma branch só pode estar aberta em uma pasta por vez. Para trabalhar nela, entre na pasta dela, crie extra.md, prepare e faça commit.",
+    initialState: worktreeBase,
+    checks: [
+      { description: "A hotfix tem um commit novo com o extra.md", test: ({ state }) => "extra.md" in tipFiles(state, "hotfix") && state.branches.hotfix !== worktreeBase.branches.hotfix },
+      { description: "A main continua no commit anterior", test: ({ state }) => state.branches.main === worktreeBase.branches.main },
+      { description: "Você trabalhou na pasta projeto-hotfix", test: ({ state }) => state.cwd === "projeto-hotfix" },
+    ],
+    solution: ["cd ../projeto-hotfix", "touch extra.md", "git add extra.md", 'git commit -m "Adiciona extra"'],
+    hints: [
+      "Cada branch aberta mora numa pasta: use cd para ir até ela.",
+      "Dentro de projeto-hotfix o fluxo é o de sempre: touch, git add e git commit.",
+      'Digite cd ../projeto-hotfix, touch extra.md, git add extra.md e git commit -m "Adiciona extra".',
+    ],
+  },
 ];
 
 export const ACTIVITIES: readonly Activity[] = [...CHOICE_ACTIVITIES, ...TERMINAL_ACTIVITIES];
@@ -1209,6 +1579,15 @@ export function getActivity(id: string): Activity {
   return activity;
 }
 
+/**
+ * Atividades do conceito na ordem em que o tutor as escolhe: a primeira tarefa, a previsão
+ * ("-p1"), o "corrija o erro" ("-fix") e então as demais. Assim, quem acerta duas seguidas
+ * pratica e também prevê, em vez de repetir só tarefas parecidas.
+ */
 export function activitiesFor(conceptId: ConceptId): Activity[] {
-  return ACTIVITIES.filter((a) => a.conceptId === conceptId);
+  const all = ACTIVITIES.filter((a) => a.conceptId === conceptId);
+  const predict = all.filter((a) => a.id.endsWith("-p1"));
+  const fix = all.filter((a) => a.id.endsWith("-fix"));
+  const regular = all.filter((a) => !predict.includes(a) && !fix.includes(a));
+  return [...regular.slice(0, 1), ...predict, ...fix, ...regular.slice(1)];
 }

@@ -22,6 +22,7 @@ import {
   startBlock,
   startBlockForConcept,
   startReviewBlockForConcept,
+  startWarmup,
   submit,
 } from "@/tutor/session";
 import { type Caption, captionFor } from "./captions";
@@ -175,6 +176,12 @@ export function initialAppState(now = 0): AppState {
 }
 
 function startTutorSession(state: AppState, session: Session): AppState {
+  // Em sessões seguintes, abre com a revisão rápida de conceitos já consolidados (D-036).
+  if (!session.current && session.warmup.length > 0) {
+    const warm = startWarmup(session);
+    if (warm.current) return withActivity(state, warm, "revisao");
+    return startTutorSession(state, { ...session, warmup: session.warmup.slice(1) });
+  }
   const started = startBlock(session);
   if (!started.block) return withActivity(state, started, "resumo");
   return withActivity(state, markPresented(started, started.block.conceptId), "pratica");

@@ -49,6 +49,12 @@ export interface Session {
   presented: Set<ConceptId>;
   resume: ActivityProgress | null;
   diagnosticDone: boolean;
+  /** Número da sessão (1 = a primeira); "Nova sessão" soma 1. */
+  sessionIndex: number;
+  /** Em qual sessão cada conceito foi praticado pela última vez (revisão espaçada, D-036). */
+  lastSeen: Partial<Record<ConceptId, number>>;
+  /** Conceitos consolidados em sessões anteriores que abrem a sessão com uma revisão rápida. */
+  warmup: ConceptId[];
 
   startedAt: number;
   startScores: Scores;
@@ -74,6 +80,9 @@ export function createSession(now = 0): Session {
     presented: new Set(),
     resume: null,
     diagnosticDone: false,
+    sessionIndex: 1,
+    lastSeen: {},
+    warmup: [],
     startedAt: now,
     startScores: scores,
     startUnlocked: unlocked,
@@ -216,6 +225,7 @@ function record(session: Session, event: EvidenceEvent, now: number): { session:
       scores: result.scores,
       unlocked: updateUnlocked(result.scores, session.unlocked),
       history: [...session.history, result.record],
+      lastSeen: { ...session.lastSeen, [activity.conceptId]: session.sessionIndex },
     },
     record: result.record,
   };
@@ -229,13 +239,14 @@ export function openHint(session: Session, now: number = Date.now()): Session {
 }
 
 export function eventFor(progress: ActivityProgress, outcome: Outcome): EvidenceEvent {
-  if (outcome === "correct") return correctEvent(progress.hintsUsed);
+  // Acertar só depois de errar vale menos: o estudante pode ter chegado ao certo por eliminação (D-034).
+  if (outcome === "correct") return progress.attempts > 0 ? "correct_after_error" : correctEvent(progress.hintsUsed);
   if (outcome === "partial") return progress.partialGiven ? "error_after_help" : "partial";
   return errorEvent(progress.attempts, progress.hintsUsed);
 }
 
 export function correctValueNow(progress: ActivityProgress): number {
-  return EVENT_DELTA[correctEvent(progress.hintsUsed)];
+  return EVENT_DELTA[eventFor(progress, "correct")];
 }
 
 export interface SubmitResult {
@@ -279,6 +290,9 @@ export function isLastOfBlock(session: Session): boolean {
 
 export function advance(session: Session): Session {
   if (session.resume) return resumeExercise(session);
+  if (!session.block && session.current && session.warmup[0] === getActivity(session.current.activityId).conceptId) {
+    return { ...session, current: null, warmup: session.warmup.slice(1) };
+  }
   const { block } = session;
   if (!block || isLastOfBlock(session)) return { ...session, block: null, current: null };
   const previous = session.current?.activityId;
@@ -329,12 +343,44 @@ export function pausedConcept(session: Session): ConceptId | null {
   return session.resume ? getActivity(session.resume.activityId).conceptId : null;
 }
 
+export const WARMUP_SIZE = 2;
+
+/** Conceitos consolidados em sessões anteriores, os menos vistos primeiro, que têm questão de múltipla escolha. */
+export function dueReviews(session: Session, sessionIndex: number): ConceptId[] {
+  return CONCEPTS.map((c, index) => ({ c, index }))
+    .filter(
+      ({ c }) =>
+        c.inMvp &&
+        session.scores[c.id] >= MASTERY_THRESHOLD &&
+        (session.lastSeen[c.id] ?? 0) < sessionIndex &&
+        activitiesFor(c.id).some((a) => a.kind === "choice"),
+    )
+    .sort((a, b) => (session.lastSeen[a.c.id] ?? 0) - (session.lastSeen[b.c.id] ?? 0) || a.index - b.index)
+    .slice(0, WARMUP_SIZE)
+    .map(({ c }) => c.id);
+}
+
+/** Abre a próxima questão da revisão rápida do começo da sessão (D-036), se houver. */
+export function startWarmup(session: Session): Session {
+  const [conceptId] = session.warmup;
+  if (!conceptId) return session;
+  const pool = activitiesFor(conceptId).filter((a) => a.kind === "choice");
+  if (pool.length === 0) return session;
+  const activity = pool.reduce((best, a) => ((session.completions[a.id] ?? 0) < (session.completions[best.id] ?? 0) ? a : best));
+  const reason = `Revisão rápida de ${label(conceptId)} (${session.scores[conceptId]}/100): você consolidou este conceito numa sessão anterior.`;
+  return { ...session, block: null, resume: null, current: startActivity(activity, reason) };
+}
+
+/** Começa uma nova sessão na mesma aba: mantém as pontuações, zera relógio e contagens. */
 export function newSession(session: Session, now: number): Session {
+  const sessionIndex = session.sessionIndex + 1;
   return {
     ...session,
     current: null,
     block: null,
     resume: null,
+    sessionIndex,
+    warmup: dueReviews(session, sessionIndex),
     startedAt: now,
     startScores: session.scores,
     startUnlocked: session.unlocked,

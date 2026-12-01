@@ -46,6 +46,7 @@ o protótipo, não uma medida psicométrica.
    | Resposta correta sem dica | `correct_no_hint` | +40 |
    | Resposta correta após uma dica | `correct_one_hint` | +25 |
    | Resposta correta após duas ou mais dicas | `correct_many_hints` | +15 |
+   | Resposta correta só depois de uma verificação sem acerto na mesma atividade | `correct_after_error` | +15 |
    | Resposta parcialmente correta | `partial` | +15 |
    | Erro na primeira tentativa, sem dica | `error_first_try` | −10 |
    | Erro após dica ou após outra tentativa | `error_after_help` | −5 |
@@ -54,7 +55,8 @@ o protótipo, não uma medida psicométrica.
    Valores revistos por D-028: como cada conceito do MVP tem só 2 ou 3 atividades (D-018),
    acertar sem dica todas as atividades disponíveis já deve alcançar o limiar de domínio (80).
 
-3. O evento depende do histórico da atividade atual:
+3. O evento depende do histórico da atividade atual (um acerto depois de qualquer verificação
+   sem acerto é sempre `correct_after_error`, mesmo sem dicas — D-034):
    - "dicas usadas" = número de dicas abertas nesta atividade;
    - "primeira tentativa" = nenhuma verificação anterior nesta atividade.
 4. Um erro é `error_first_try` só quando é a primeira verificação e nenhuma dica foi aberta.

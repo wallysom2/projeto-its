@@ -35,16 +35,39 @@ describe("conteúdo das atividades (spec 04)", () => {
     expect(new Set(ACTIVITIES.map((a) => a.id)).size).toBe(ACTIVITIES.length);
   });
 
-  it("cada conceito do MVP tem 2 ou 3 atividades, uma explicação e a modalidade certa (D-018)", () => {
+  it("cada conceito tem de 3 a 6 atividades, uma explicação e a modalidade certa (D-018)", () => {
     for (const c of CONCEPTS.filter((c) => c.inMvp)) {
       const list = activitiesFor(c.id);
       expect(list.length, c.id).toBeGreaterThanOrEqual(2);
-      expect(list.length, c.id).toBeLessThanOrEqual(3);
+      expect(list.length, c.id).toBeLessThanOrEqual(6);
       expect(CONCEPT_INTROS[c.id], c.id).toBeTruthy();
       expect(CONCEPT_INTROS[c.id]!.split(/\s+/).length, c.id).toBeLessThanOrEqual(90);
-      const expected = COMMAND_CONCEPTS.has(c.id) ? "terminal" : "choice";
-      for (const a of list) expect(a.kind, a.id).toBe(expected);
+      if (!COMMAND_CONCEPTS.has(c.id)) {
+        for (const a of list) expect(a.kind, a.id).toBe("choice");
+        continue;
+      }
+      // conceitos de comando: tarefas de terminal e exatamente uma previsão (-p1) de múltipla escolha
+      const predictions = list.filter((a) => a.kind === "choice");
+      expect(predictions.map((a) => a.id), c.id).toEqual([`${c.id}-p1`]);
+      for (const a of list.filter((a) => a.kind === "terminal")) expect(a.id.endsWith("-p1"), a.id).toBe(false);
+      expect(list.filter((a) => a.id === `${c.id}-fix`), c.id).toHaveLength(1);
+      expect(list.length, c.id).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("conceitos de comando começam pela tarefa, depois a previsão e o corrija o erro", () => {
+    for (const id of COMMAND_CONCEPTS) {
+      const list = activitiesFor(id as never);
+      expect(list[0].kind, id).toBe("terminal");
+      expect(list[1].id, id).toBe(`${id}-p1`);
+      expect(list[2].id, id).toBe(`${id}-fix`);
+    }
+  });
+
+  it("as previsões não têm a resposta certa sempre na mesma posição", () => {
+    const correct = ACTIVITIES.filter((a) => a.kind === "choice" && a.id.endsWith("-p1")).map((a) => a.kind === "choice" && a.correctOptionId);
+    expect(correct).toHaveLength(COMMAND_CONCEPTS.size);
+    expect(new Set(correct).size).toBeGreaterThanOrEqual(3);
   });
 
   it("nenhuma atividade para conceitos fora do MVP", () => {
@@ -111,6 +134,18 @@ describe("conteúdo das atividades (spec 04)", () => {
     const activity = terminal.find((a) => a.id === "sincronizacao-remoto-3")!;
     expect(play(activity, ["git push"]).outcome).not.toBe("correct");
     expect(play(activity, ["git pull"]).outcome).toBe("partial");
+  });
+
+  it("corrija o erro: repetir o comando errado não resolve", () => {
+    const get = (id: string) => terminal.find((a) => a.id === id)!;
+    expect(play(get("git-init-clone-fix"), ["git clone https://github.com/ramo/projet.git"]).outcome).toBe("error");
+    expect(play(get("git-merge-fix"), ["git merge main"]).outcome).toBe("error");
+    expect(play(get("git-commit-fix"), ['git commit -m "Adiciona aviso"']).outcome).toBe("error");
+    expect(play(get("sincronizacao-remoto-fix"), ["git push"]).outcome).toBe("error");
+    expect(play(get("branch-fix"), ["git switch feature/login"]).outcome).toBe("error");
+    expect(play(get("git-worktree-fix"), ["git switch hotfix"]).outcome).not.toBe("correct");
+    expect(play(get("git-add-fix"), ["git add README.md"]).outcome).not.toBe("correct");
+    expect(play(get("gitflow-fix"), ["git switch develop", "git merge --no-ff hotfix/erro-login"]).outcome).toBe("partial");
   });
 
   it("worktree: apagar a branch antes de remover a pasta falha e não conta", () => {

@@ -18,6 +18,7 @@ describe("modelo do aluno (spec 02)", () => {
       correct_no_hint: 40,
       correct_one_hint: 25,
       correct_many_hints: 15,
+      correct_after_error: 15,
       partial: 15,
       error_first_try: -10,
       error_after_help: -5,

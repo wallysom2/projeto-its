@@ -83,6 +83,11 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
   abaixo do mapa, o botão "Seguir para o próximo conceito", que inicia a próxima etapa
   recomendada (com o questionário fechado e um aviso de conceito concluído no chat). No
   questionário, "Próxima questão" continua no mesmo conceito, para quem quer chegar a 100.
+- Revisão rápida (D-036): ao iniciar uma nova sessão (depois da primeira), a tela de revisão
+  abre com até 2 conceitos consolidados em sessões anteriores, uma questão de múltipla escolha
+  cada; depois segue para o próximo conceito.
+- A aula no chat é um cartão estruturado (D-035): ideia, demonstração animada, sintaxe,
+  "muda / não muda", erro comum e pergunta para pensar.
 - A mensagem oficial de ensino aparece como um cartão destacado com o fundo de destaque do
   Ramo dentro da conversa; as demais mensagens mantêm o estilo normal do chat.
 - Ao abrir o questionário, o chat mostra o enunciado. A barra de

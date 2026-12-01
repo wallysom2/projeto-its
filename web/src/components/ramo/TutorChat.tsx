@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { displayLabel, getConcept, type ConceptId } from "@/domain/concepts";
-import { CONCEPT_INTROS } from "@/content/intros";
-import { getPresentation } from "@/content/presentations";
+import { LessonCard } from "./LessonCard";
 
 const MAX_MESSAGE_LENGTH = 1200;
 
@@ -30,6 +29,8 @@ interface Message {
   local?: boolean;
   /** Aviso de transição de conceito (não é "aula oficial" nem conversa). */
   milestone?: boolean;
+  /** Aula oficial do conceito, mostrada como LessonCard (o texto fica vazio). */
+  lesson?: ConceptId;
 }
 
 interface PreviousConcept {
@@ -41,23 +42,6 @@ function milestoneMessage(previous: PreviousConcept, nextConceptId: ConceptId): 
   const previousLabel = displayLabel(getConcept(previous.conceptId));
   const nextLabel = displayLabel(getConcept(nextConceptId));
   return `Você concluiu **${previousLabel}** (${previous.score}/100). Agora vamos para **${nextLabel}**.`;
-}
-
-function lessonMessage(conceptId: ConceptId): string {
-  const presentation = getPresentation(conceptId);
-  const parts = [
-    `Vamos estudar ${displayLabel(getConcept(conceptId))}.`,
-    CONCEPT_INTROS[conceptId],
-    presentation.headline,
-    presentation.summary,
-    `O que muda: ${presentation.changes}.`,
-    `O que não muda: ${presentation.unchanged}.`,
-    presentation.syntax ? `Sintaxe: ${presentation.syntax}` : undefined,
-    presentation.example ? `Exemplo:\n${presentation.example.content}` : undefined,
-    `Para pensar: ${presentation.reflect}`,
-    "Leia com calma e, se quiser, me pergunte sobre este assunto. Quando se sentir pronto, use Fazer questionário abaixo do mapa.",
-  ];
-  return parts.filter((part): part is string => Boolean(part)).join("\n\n");
 }
 
 interface Props {
@@ -104,17 +88,7 @@ function MessageBubble({ message }: { message: Message }) {
       </article>
     );
   }
-  if (message.local) {
-    return (
-      <article
-        className="w-full max-w-[78ch] self-start rounded-2xl border border-accent/20 bg-accent-tint px-5 py-4 sm:px-6 sm:py-5"
-        aria-label="Aula oficial do tutor"
-      >
-        <span className="rm-eyebrow text-accent!">Aula guiada · conteúdo oficial</span>
-        <p className="m-0 mt-3 whitespace-pre-wrap text-[15px] leading-7 text-ink"><FormattedText text={message.text} /></p>
-      </article>
-    );
-  }
+  if (message.lesson) return <LessonCard conceptId={message.lesson} />;
   return (
     <p
       className={`m-0 max-w-[78ch] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-6 ${
@@ -174,7 +148,7 @@ export function TutorChat({
     concept: topics.find((topic) => topic.id === lessonConceptId)?.label ?? context.concept,
   };
   const [messages, setMessages] = useState<Message[]>(() => {
-    const lesson: Message = { role: "model", text: lessonMessage(context.conceptId), local: true };
+    const lesson: Message = { role: "model", text: "", local: true, lesson: context.conceptId };
     if (!previousConcept) return [lesson];
     const milestone: Message = { role: "model", text: milestoneMessage(previousConcept, context.conceptId), milestone: true };
     return [milestone, lesson];
@@ -239,7 +213,7 @@ export function TutorChat({
   async function reviewTopic(topic: ChatTopic) {
     if (loading || practiceStarted) return;
     setReviewConceptId(topic.id);
-    setMessages([{ role: "model", text: lessonMessage(topic.id), local: true }]);
+    setMessages([{ role: "model", text: "", local: true, lesson: topic.id }]);
     setInput("");
     setError(null);
   }

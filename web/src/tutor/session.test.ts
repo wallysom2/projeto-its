@@ -26,6 +26,7 @@ import {
   sessionSummary,
   skip,
   startBlock,
+  startWarmup,
   submit,
 } from "./session";
 
@@ -167,7 +168,9 @@ describe("avaliação e dicas (spec 02 e 04)", () => {
     const base = { activityId: "x", attempts: 1, hintsUsed: 0, partialGiven: false, consecutiveErrors: 0, solved: false, reason: "" };
     expect(eventFor(base, "partial")).toBe("partial");
     expect(eventFor({ ...base, partialGiven: true }, "partial")).toBe("error_after_help");
-    expect(eventFor({ ...base, hintsUsed: 2 }, "correct")).toBe("correct_many_hints");
+    expect(eventFor({ ...base, attempts: 0, hintsUsed: 2 }, "correct")).toBe("correct_many_hints");
+    // acertar só depois de errar vale menos que acertar de primeira (D-034)
+    expect(eventFor({ ...base, attempts: 1 }, "correct")).toBe("correct_after_error");
   });
 
   it("integração com a avaliação de múltipla escolha", () => {
@@ -176,6 +179,14 @@ describe("avaliação e dicas (spec 02 e 04)", () => {
     const other = activity.options.find((o) => o.id !== activity.correctOptionId)!;
     expect(evaluateChoice(activity, other.id).outcome).toBe("error");
     expect(evaluateChoice(activity, activity.correctOptionId).outcome).toBe("correct");
+  });
+
+  it("acerto depois de erro vale +15 e mostra o valor certo ao estudante", () => {
+    const wrongFirst = wrong(startBlock(createSession()));
+    expect(correctValueNow(wrongFirst.current!)).toBe(15);
+    const r = submit(wrongFirst, "correct", T);
+    expect(r.event).toBe("correct_after_error");
+    expect(r.session.scores.versionamento).toBe(15); // o erro não passa de 0; depois +15
   });
 
   it("não aceita verificação depois de concluída", () => {
@@ -295,5 +306,47 @@ describe("sessão e resumo (spec 05)", () => {
     expect(s.startedAt).toBe(5000);
     expect(sessionSummary(s)).toMatchObject({ changes: [], exercises: 0, hints: 0, commands: [] });
     expect(s.block).toBeNull();
+  });
+});
+
+describe("revisão espaçada no começo da sessão (D-036)", () => {
+  const consolidated = { ...BASE_DONE, "staging-area": 90, commit: 90 };
+
+  it("a primeira sessão não tem revisão", () => {
+    expect(createSession().warmup).toEqual([]);
+  });
+
+  it("nova sessão separa até 2 conceitos consolidados antes, os menos vistos primeiro", () => {
+    let s = withScores(consolidated);
+    s = { ...s, lastSeen: { versionamento: 1, git: 1, "repositorio-git": 1, commit: 1 } };
+    const next = newSession(s, 5000);
+    expect(next.sessionIndex).toBe(2);
+    expect(next.warmup).toHaveLength(2);
+    // nunca vistos (lastSeen ausente) vêm antes dos vistos na sessão 1
+    expect(next.warmup.every((id) => next.lastSeen[id] === undefined)).toBe(true);
+    expect(next.warmup.every((id) => next.scores[id] >= 80)).toBe(true);
+  });
+
+  it("conceitos praticados na própria sessão não voltam como revisão", () => {
+    let s = startBlock(createSession());
+    s = advance(correct(s));
+    s = advance(correct(s)); // versionamento chega a 80
+    expect(s.scores.versionamento).toBe(80);
+    expect(s.lastSeen.versionamento).toBe(1);
+    expect(newSession(s, 1).warmup).toEqual(["versionamento"]);
+  });
+
+  it("responder ou pular tira o conceito da fila", () => {
+    let s = { ...newSession({ ...withScores({ versionamento: 90, git: 90 }), lastSeen: {} }, 1) };
+    expect(s.warmup).toEqual(["versionamento", "git"]);
+    s = startWarmup(s);
+    expect(s.block).toBeNull();
+    expect(currentActivity(s)?.conceptId).toBe("versionamento");
+    expect(currentActivity(s)?.kind).toBe("choice");
+    s = advance(correct(s));
+    expect(s.warmup).toEqual(["git"]);
+    expect(s.current).toBeNull();
+    s = skip(startWarmup(s), T);
+    expect(s.warmup).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ export type EvidenceEvent =
   | "correct_no_hint"
   | "correct_one_hint"
   | "correct_many_hints"
+  | "correct_after_error"
   | "partial"
   | "error_first_try"
   | "error_after_help"
@@ -23,6 +24,7 @@ export const EVENT_DELTA: Record<EvidenceEvent, number> = {
   correct_no_hint: 40,
   correct_one_hint: 25,
   correct_many_hints: 15,
+  correct_after_error: 15,
   partial: 15,
   error_first_try: -10,
   error_after_help: -5,
@@ -34,6 +36,7 @@ export const EVENT_REASON: Record<EvidenceEvent, string> = {
   correct_no_hint: "você acertou sem dica",
   correct_one_hint: "você acertou depois de uma dica",
   correct_many_hints: "você acertou depois de duas ou mais dicas",
+  correct_after_error: "você acertou, mas só depois de errar antes",
   partial: "sua resposta estava parcialmente correta",
   error_first_try: "a primeira tentativa, sem dica, não estava correta",
   error_after_help: "a resposta não estava correta depois de uma dica ou de outra tentativa",

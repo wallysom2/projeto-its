@@ -19,6 +19,8 @@ export interface Presentation {
   demo?: { before: RepoState; command: string };
   /** Exemplo do dia a dia, para conceitos sem transformação visível. */
   example?: { kind: "text" | "code"; content: string };
+  /** O equívoco mais comum de quem aprende o conceito (1 a 2 frases), mostrado na aula. */
+  commonMistake: string;
   /** Pergunta de reflexão usada no resumo da sessão. */
   reflect: string;
 }
@@ -37,6 +39,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       content:
         "Sem versionamento: projeto_final.zip, projeto_final_v2.zip, projeto_final_agora_vai.zip. Com versionamento: uma pasta só, com o histórico de todas as versões.",
     },
+    commonMistake: "Achar que versionar é só guardar cópias com nomes como projeto_final_v2. O versionamento registra cada mudança com autor, data e motivo, e permite comparar e voltar a qualquer versão.",
     reflect: "Em uma frase: que problema do seu dia a dia o versionamento resolveria?",
   },
   git: {
@@ -50,6 +53,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       content:
         "O Git é como os pontos de salvamento de um jogo, guardados no seu computador. O GitHub é um site onde você pode deixar uma cópia desses salvamentos para compartilhar.",
     },
+    commonMistake: "Confundir Git com GitHub e achar que é preciso internet ou conta no GitHub para usar o Git. O Git funciona inteiro no seu computador.",
     reflect: "Em uma frase: qual é a diferença entre Git e GitHub?",
   },
   "repositorio-git": {
@@ -62,6 +66,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       kind: "code",
       content: "projeto/\n├── .git/        o histórico mora aqui\n├── index.html\n└── style.css",
     },
+    commonMistake: "Apagar a pasta .git para \"limpar\" o projeto. Isso remove todo o histórico, e os arquivos ficam sem versionamento.",
     reflect: "Em uma frase: o que se perde se alguém apagar a pasta .git?",
   },
   "repositorio-local": {
@@ -75,6 +80,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       content:
         "Você pode criar dez commits no ônibus, sem internet. Seus colegas só vão vê-los quando você os enviar para um repositório remoto, que é um conceito para depois.",
     },
+    commonMistake: "Achar que criar um commit já compartilha o trabalho com a equipe. Os commits ficam só no seu computador até você enviá-los a um remoto.",
     reflect: "Em uma frase: por que criar um commit não exige internet?",
   },
   "diretorio-trabalho": {
@@ -83,6 +89,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
     changes: "O arquivo editado aparece como modificado (M)",
     unchanged: "O histórico: nenhum commit foi criado",
     demo: { before: firstCommit({ "README.md": "# Loja" }), command: "edit README.md" },
+    commonMistake: "Achar que salvar o arquivo no editor já grava a mudança no histórico. Salvar só muda o diretório de trabalho; para o histórico, falta preparar e fazer o commit.",
     reflect: "Em uma frase: onde fica uma mudança que você acabou de salvar no editor?",
   },
   "staging-area": {
@@ -94,6 +101,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       before: replay({ "index.html": "<h1>Loja</h1>", "style.css": "h1 { color: teal; }" }, "git init"),
       command: "git add index.html",
     },
+    commonMistake: "Achar que preparar um arquivo já cria um commit. A staging area só guarda o que entrará no próximo commit; nada vai para o histórico até o commit acontecer.",
     reflect: "Em uma frase: por que pode ser útil preparar só parte das mudanças?",
   },
   commit: {
@@ -102,6 +110,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
     changes: "Surge um commit novo no histórico",
     unchanged: "Seus arquivos: eles continuam no diretório de trabalho",
     demo: { before: replay({ "README.md": "# Loja" }, "git init", "git add README.md"), command: 'git commit -m "Primeira versão"' },
+    commonMistake: "Achar que o commit envia o trabalho para a internet. Ele só grava uma fotografia no seu repositório local; compartilhar é outra etapa.",
     reflect: "Em uma frase: o que entra num commit e o que fica de fora?",
   },
   historico: {
@@ -113,6 +122,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       before: replay({ "README.md": "# Loja" }, "git init", "git add .", 'git commit -m "primeiro commit"', "edit README.md", "git add README.md"),
       command: 'git commit -m "Melhora o README"',
     },
+    commonMistake: "Achar que um commit antigo é apagado quando um novo é criado. Os commits anteriores continuam no histórico, e o HEAD apenas passa a apontar para o mais novo.",
     reflect: "Em uma frase: como o histórico ajuda a descobrir quando um problema começou?",
   },
   "git-init-clone": {
@@ -123,6 +133,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
     changes: "A pasta vira um repositório: surge a .git",
     unchanged: "Os arquivos: nenhum entra no histórico sozinho",
     demo: { before: replay({ "index.html": "<h1>Loja</h1>", "style.css": "h1 { color: teal; }" }), command: "git init" },
+    commonMistake: "Usar git init para obter um projeto que já existe no remoto: ele cria um repositório vazio, sem o histórico. Para copiar o projeto com todo o histórico, o comando é git clone.",
     reflect: "Em uma frase: quando você usaria git clone em vez de git init?",
   },
   "git-status": {
@@ -143,6 +154,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       ),
       command: "git status",
     },
+    commonMistake: "Achar que um arquivo novo listado em \"Untracked files\" já está no Git. Ele continua fora do histórico até receber um git add.",
     reflect: "Em uma frase: o que a seção \"Changes not staged for commit\" quer dizer?",
   },
   "git-add": {
@@ -155,6 +167,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       before: replay({ "index.html": "<h1>Loja</h1>", "style.css": "h1 { color: teal; }" }, "git init"),
       command: "git add .",
     },
+    commonMistake: "Editar o arquivo depois do git add e achar que a mudança nova também foi preparada. O add copia a versão do momento em que foi rodado; é preciso adicionar de novo.",
     reflect: "Em uma frase: o que acontece se você editar um arquivo depois do git add?",
   },
   "git-commit": {
@@ -167,6 +180,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       before: replay({ "app.js": "export const soma = (a, b) => a + b;", "teste.js": "// TODO" }, "git init", "git add app.js"),
       command: 'git commit -m "Adiciona app.js"',
     },
+    commonMistake: "Rodar git commit sem git add antes e estranhar o aviso de que não há nada para gravar. O commit só leva o que está na staging area; o resto fica de fora.",
     reflect: "Em uma frase: por que teste.js não entrou no commit?",
   },
   branch: {
@@ -179,6 +193,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       before: replay({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"'),
       command: "git branch feature/login",
     },
+    commonMistake: "Achar que git branch já troca de branch. Ele só cria o ponteiro; quem muda onde você está é git switch (ou git switch -c, que faz as duas coisas).",
     reflect: "Em uma frase: quando você cria uma branch, o que muda no histórico?",
   },
   "repositorio-remoto": {
@@ -192,6 +207,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       content:
         "https://github.com/ramo/projeto.git   ← endereço do remoto\norigin                                ← nome que o Git dá a ele\n\nSeu computador: repositório local\nGitHub: repositório remoto (origin)",
     },
+    commonMistake: "Achar que o remoto é o mesmo repositório que o seu e que ele se atualiza sozinho. Local e remoto são cópias separadas, que só se igualam quando alguém envia ou traz commits.",
     reflect: "Em uma frase: por que o remoto não substitui o repositório local?",
   },
   "git-merge": {
@@ -218,6 +234,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       ),
       command: "git merge feature/login",
     },
+    commonMistake: "Fazer o merge estando na branch errada. O merge traz a outra branch para a atual, então vá primeiro para a branch que deve receber os commits.",
     reflect: "Em uma frase: o que muda na branch atual e o que continua igual na outra depois do merge?",
   },
   gitflow: {
@@ -242,6 +259,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       ),
       command: "git merge --no-ff feature/login",
     },
+    commonMistake: "Fazer commits direto na main ou na develop em vez de abrir uma branch feature. No GitFlow, cada funcionalidade nasce numa feature/* e só volta por merge.",
     reflect: "Em uma frase: por que o GitFlow usa merge --no-ff ao encerrar uma feature?",
   },
   "sincronizacao-remoto": {
@@ -258,6 +276,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       ),
       command: "git push -u origin main",
     },
+    commonMistake: "Achar que git commit já envia ao remoto. O commit é local; só o git push leva os commits para lá, e só o git pull traz os dos outros.",
     reflect: "Em uma frase: por que o push é recusado quando o remoto tem commits que você não tem?",
   },
   "git-worktree": {
@@ -271,6 +290,7 @@ export const PRESENTATIONS: Partial<Record<ConceptId, Presentation>> = {
       before: replay({ "README.md": "# Projeto" }, "git init", "git add .", 'git commit -m "Primeira versão"'),
       command: "git worktree add ../projeto-hotfix -b hotfix",
     },
+    commonMistake: "Tentar abrir a mesma branch em duas pastas, ou achar que a nova pasta é um clone independente. Cada branch só abre em uma pasta por vez, e as pastas compartilham o mesmo histórico.",
     reflect: "Em uma frase: em que situação uma worktree ajuda mais do que trocar de branch?",
   },
 };

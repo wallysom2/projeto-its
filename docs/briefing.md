@@ -286,6 +286,7 @@ Cada conceito começa com pontuação **0** e permanece no intervalo de 0 a 100:
 | Resposta correta sem dica | +40 |
 | Resposta correta após uma dica | +25 |
 | Resposta correta após duas ou mais dicas | +15 |
+| Resposta correta só depois de errar na mesma atividade | +15 |
 | Resposta parcialmente correta | +15 |
 | Erro após tentativa sem dica | -10 |
 | Erro após dica ou tentativa adicional | -5 |
@@ -597,3 +598,7 @@ O briefing estará pronto para virar especificação quando:
 | D-031 | O estudante pode fechar e reabrir o questionário quando quiser (botão "Fechar questionário" abaixo do mapa); a atividade em andamento fica guardada. Ajusta D-026 | Autorregulação da aprendizagem (Zimmerman): quem aprende escolhe quando se avaliar e quando voltar à conversa, em vez de o questionário ficar aberto para sempre | Confirmada |
 | D-032 | Com o pomodoro desativado, o tempo da sessão não é contado nem exibido; ao reativar, o relógio recomeça do zero (novo ciclo) | O relógio e o lembrete de pausa fazem parte do pomodoro, que é opcional | Confirmada |
 | D-033 | Ensinar os 18 conceitos do grafo no MVP (acrescentando Repositório remoto, `git merge`, GitFlow, push/pull, `git worktree` e `git clone`), com o simulador estendido (merge sem conflitos, remoto simulado, worktrees) | Cobrir todos os objetivos de aprendizagem do briefing (§3.5), incluindo GitFlow e `git worktree`, e entregar o caminho completo ao estudante. Limitações: sem resolução de conflitos, sem tags nem `fetch`, remoto só com a branch de mesmo nome | Confirmada |
+| D-034 | Acertar só depois de errar na mesma atividade vale +15 (antes valia o mesmo que acertar de primeira, só mudando com dicas) | Em múltipla escolha dava para chegar à resposta por eliminação e ganhar +40; a evidência de domínio ficava fraca | Confirmada |
+| D-035 | A aula no chat vira um cartão estruturado (a ideia, demonstração animada antes/depois, sintaxe, muda/não muda, erro comum, para pensar), com a demonstração dos conceitos de comando dentro do chat | As demonstrações animadas existiam mas não eram alcançáveis; a aula era um bloco de texto repetitivo (carga cognitiva e pouca aprendizagem visual, D-007) | Confirmada |
+| D-036 | Revisão espaçada: ao começar uma nova sessão, até 2 conceitos consolidados em sessões anteriores (os menos vistos) abrem com uma questão rápida de múltipla escolha; errar rebaixa a pontuação e o conceito volta a ser estudado | Conceitos consolidados nunca voltavam; a recuperação espaçada fixa a aprendizagem e dá evidência nova sobre o domínio | Confirmada |
+| D-037 | Os conceitos de comando ganham uma questão "o que acontece se…?" (`-p1`) e uma tarefa "corrija o erro" (`-fix`), além das simulações de roteiro; as atividades passam a ser servidas nessa ordem | Prever o resultado e diagnosticar um deslize comum exige decisão, não só copiar o comando do enunciado | Confirmada |
