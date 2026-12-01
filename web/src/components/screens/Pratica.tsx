@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion } from "@/tutor/session";
 import { CONCEPTS, displayLabel, getConcept } from "@/domain/concepts";
 import { MASTERY_THRESHOLD } from "@/domain/progress";
@@ -27,6 +28,12 @@ export function Pratica({ state, activity, dispatch }: Props) {
   const reviewing = isReviewing(session);
   const review = state.reviewDismissed ? null : reviewSuggestion(session);
   const now = () => Date.now();
+
+  // Pratica monta uma vez por conceito (key em TutorApp): ao entrar num conceito novo, volta
+  // ao topo da página para mostrar o mapa e o começo da conversa.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
 
   const nextOrSkip = progress.solved ? (
     <button type="button" className="rm-btn rm-btn--primary" onClick={() => dispatch({ type: "next" })}>

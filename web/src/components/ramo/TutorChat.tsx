@@ -195,7 +195,14 @@ export function TutorChat({
     if (practiceStarted && quizAnchor === null) setQuizAnchor(messages.length);
   }
 
+  // Só rola até a última mensagem quando algo novo chega; ao montar (ex.: troca de conceito),
+  // a conversa fica no topo para mostrar o aviso de conceito concluído e o começo da aula.
+  const skipFirstScroll = useRef(true);
   useEffect(() => {
+    if (skipFirstScroll.current) {
+      skipFirstScroll.current = false;
+      return;
+    }
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, loading, practiceStarted]);
 
