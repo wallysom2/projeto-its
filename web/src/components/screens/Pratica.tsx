@@ -39,11 +39,9 @@ export function Pratica({ state, activity, dispatch }: Props) {
     <button type="button" className="rm-btn rm-btn--primary" onClick={() => dispatch({ type: "next" })}>
       {reviewing
         ? "Voltar à conversa"
-        : session.scores[concept.id] >= 80
-          ? "Seguir para o próximo tópico"
-          : isLastOfBlock(session)
-            ? "Continuar questionário"
-            : "Próxima questão"}
+        : session.scores[concept.id] < MASTERY_THRESHOLD && isLastOfBlock(session)
+          ? "Continuar questionário"
+          : "Próxima questão"}
     </button>
   ) : (
     <div className="flex flex-wrap gap-2">

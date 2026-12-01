@@ -165,6 +165,17 @@ function startTutorSession(state: AppState, session: Session): AppState {
   return withActivity(state, markPresented(started, started.block.conceptId), "pratica");
 }
 
+/**
+ * Conceito já consolidado (80+): "próxima questão" continua no mesmo conceito, para quem quer
+ * chegar a 100. Trocar de conceito é uma escolha explícita no botão abaixo do mapa.
+ */
+function continueMastered(state: AppState, session: Session): AppState | null {
+  const { block } = session;
+  if (!block || isReviewing(session) || session.scores[block.conceptId] < MASTERY_THRESHOLD) return null;
+  const started = startReviewBlockForConcept(session, block.conceptId);
+  return started.current ? withActivity(state, started, "pratica") : null;
+}
+
 /** Depois de um acerto ou pulo: próximo exercício, volta do exercício pausado ou fim do bloco. */
 function afterActivity(state: AppState, session: Session, wasReviewing: boolean): AppState {
   if (wasReviewing && state.paused) {
@@ -308,11 +319,13 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "next":
       if (!solved) return state;
-      return afterActivity(state, advance(session), isReviewing(session));
+      return continueMastered(state, session) ?? afterActivity(state, advance(session), isReviewing(session));
 
-    case "skip":
+    case "skip": {
       if (!activity || solved) return state;
-      return afterActivity(state, skip(session, action.now), isReviewing(session));
+      const skipped = { ...session, skipped: [...session.skipped, { activityId: activity.id, at: action.now }] };
+      return continueMastered(state, skipped) ?? afterActivity(state, skip(session, action.now), isReviewing(session));
+    }
 
     case "resetTerminal": {
       if (activity?.kind !== "terminal" || solved) return state;

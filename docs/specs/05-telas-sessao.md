@@ -78,8 +78,10 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
 - Depois que o estudante abre o questionário, ele continua visível ao corrigir uma resposta
   e ao avançar para as próximas questões. Só fecha ao voltar ao mapa pelo Ramo ou ao iniciar
   uma nova sessão.
-- Quando a pontuação do conceito atual chega a 80 ou mais após uma resposta correta, o
-  botão de avanço diz "Seguir para o próximo tópico" e inicia a próxima etapa recomendada.
+- Quando a pontuação do conceito atual chega a 80 ou mais, aparece na coluna esquerda,
+  abaixo do mapa, o botão "Seguir para o próximo conceito", que inicia a próxima etapa
+  recomendada (com o questionário fechado e um aviso de conceito concluído no chat). No
+  questionário, "Próxima questão" continua no mesmo conceito, para quem quer chegar a 100.
 - A mensagem oficial de ensino aparece como um cartão destacado com o fundo de destaque do
   Ramo dentro da conversa; as demais mensagens mantêm o estilo normal do chat.
 - Ao abrir o questionário, o chat mostra o enunciado. A barra de

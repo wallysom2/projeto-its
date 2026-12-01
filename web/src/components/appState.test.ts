@@ -91,6 +91,25 @@ describe("telas da sessão (spec 05)", () => {
     expect(s.session.current).not.toBeNull();
   });
 
+  it("com 80+, próxima questão continua no mesmo conceito; só o botão do mapa troca de conceito", () => {
+    let s = apply(initialAppState(1), { type: "begin" }, { type: "openQuiz" });
+    s = apply(answerRight(s), { type: "next" });
+    s = apply(answerRight(s), { type: "next" }); // 40 + 40 = 80
+    expect(s.session.scores.versionamento).toBe(80);
+    expect(s.session.block).toMatchObject({ conceptId: "versionamento" });
+    expect(s.quizOpen).toBe(true);
+    expect(s.previousConcept).toBeNull();
+
+    s = apply(answerRight(s), { type: "next" });
+    expect(s.session.scores.versionamento).toBe(100);
+    expect(s.session.block).toMatchObject({ conceptId: "versionamento" });
+
+    s = apply(s, { type: "advanceToNextConcept" });
+    expect(s.session.block).toMatchObject({ conceptId: "git" });
+    expect(s.quizOpen).toBe(false);
+    expect(s.previousConcept).toEqual({ conceptId: "versionamento", score: 100 });
+  });
+
   it("revisão após 3 erros e volta ao mesmo exercício com o terminal como estava", () => {
     // bloco de git status com Staging area em 72 e um comando já digitado
     let s = withScores({ ...BASE_DONE, "staging-area": 72 }, ["staging-area", "git-status"]);
