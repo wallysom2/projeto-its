@@ -13,26 +13,26 @@ import {
 const withScore = (commit: number): Scores => ({ ...initialScores(), commit });
 
 describe("modelo do aluno (spec 02)", () => {
-  it("segue a tabela do briefing §4.4", () => {
+  it("segue a tabela do briefing §4.4 (D-028)", () => {
     expect(EVENT_DELTA).toEqual({
-      correct_no_hint: 15,
-      correct_one_hint: 10,
-      correct_many_hints: 5,
-      partial: 5,
-      error_first_try: -5,
-      error_after_help: -2,
+      correct_no_hint: 40,
+      correct_one_hint: 25,
+      correct_many_hints: 15,
+      partial: 15,
+      error_first_try: -10,
+      error_after_help: -5,
       help_request: 0,
     });
   });
 
-  it("aluno que acerta: 15, 30, 45, 60, 75, 90", () => {
+  it("aluno que acerta sem dica: 40, 80, 100 (clampado)", () => {
     let scores = withScore(0);
     const seen: number[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       scores = applyEvent(scores, "commit", "a1", "correct_no_hint", 0).scores;
       seen.push(scores.commit);
     }
-    expect(seen).toEqual([15, 30, 45, 60, 75, 90]);
+    expect(seen).toEqual([40, 80, 100]);
   });
 
   it("não passa de 100", () => {
@@ -43,7 +43,7 @@ describe("modelo do aluno (spec 02)", () => {
     expect(applyEvent(withScore(3), "commit", "a1", "error_first_try").scores.commit).toBe(0);
   });
 
-  it("desempenho misto: 40 → 35 → 35 → 45, com 3 registros", () => {
+  it("desempenho misto: 40 → 30 → 30 → 55, com 3 registros", () => {
     let scores = withScore(40);
     const history: EvidenceRecord[] = [];
     const events: EvidenceEvent[] = [errorEvent(0, 0), "help_request", correctEvent(1)];
@@ -52,15 +52,15 @@ describe("modelo do aluno (spec 02)", () => {
       scores = r.scores;
       history.push(r.record);
     }
-    expect(history.map((r) => r.after)).toEqual([35, 35, 45]);
-    expect(scores.commit).toBe(45);
+    expect(history.map((r) => r.after)).toEqual([30, 30, 55]);
+    expect(scores.commit).toBe(55);
   });
 
   it("altera só o conceito da atividade e não muta a entrada", () => {
     const scores = withScore(10);
     const { scores: next } = applyEvent(scores, "commit", "a1", "correct_no_hint");
     expect(scores.commit).toBe(10);
-    expect(next.commit).toBe(25);
+    expect(next.commit).toBe(50);
     expect({ ...next, commit: 10 }).toEqual(scores);
   });
 
@@ -86,7 +86,7 @@ describe("modelo do aluno (spec 02)", () => {
 
   it("explica a mudança em linguagem simples", () => {
     const { record } = applyEvent(withScore(35), "commit", "a1", "correct_no_hint");
-    expect(explainRecord(record)).toBe("Commit: 35 → 50 (+15 porque você acertou sem dica)");
+    expect(explainRecord(record)).toBe("Commit: 35 → 75 (+40 porque você acertou sem dica)");
     const clamped = applyEvent(withScore(3), "commit", "a1", "error_first_try").record;
     expect(explainRecord(clamped)).toContain("limitado ao intervalo de 0 a 100");
   });

@@ -143,20 +143,20 @@ Toda atividade mostra uma linha com o motivo, gerada das regras acima. Exemplos:
 
 ### Cenário: fim antecipado do bloco
 - Dado que "Git" tem 75 no 2º exercício do bloco
-- Quando o estudante acerta sem dica (→ 90)
+- Quando o estudante acerta sem dica (→ 100, clampado)
 - Então o bloco termina e o estudante volta ao mapa
 
 ### Cenário: dica gradual
 - Dado uma atividade em andamento
 - Quando o estudante abre a 1ª dica e acerta
-- Então só a 1ª dica ficou visível e o evento é `correct_one_hint` (+10)
+- Então só a 1ª dica ficou visível e o evento é `correct_one_hint` (+25)
 
 ### Cenário: tarefa de terminal parcial
 - Dado a tarefa "faça o primeiro commit do README.md", com verificações "README.md
   preparado ou commitado" e "existe 1 commit"
 - Quando o estudante só executa `git add README.md` e verifica
-- Então recebe parcial (+5), vê "✔ README.md preparado / ✘ existe 1 commit"
-- E, se verificar de novo sem mudar nada, recebe `error_after_help` (−2)
+- Então recebe parcial (+15), vê "✔ README.md preparado / ✘ existe 1 commit"
+- E, se verificar de novo sem mudar nada, recebe `error_after_help` (−5)
 
 ### Cenário: sugestão de revisão
 - Dado que "Staging area" tem 84 e o estudante erra três vezes seguidas uma atividade de

@@ -80,10 +80,13 @@ describe("telas da sessão (spec 05)", () => {
     let s = apply(initialAppState(1), { type: "begin" }, { type: "practice" });
     for (let i = 1; i <= BLOCK_SIZE; i++) {
       expect(s.session.block!.exercise).toBe(i);
+      // com dica aberta (correct_one_hint, +25), a pontuação só chega a 75 no fim do
+      // bloco, então ele termina pelos 3 exercícios, não por já ter atingido 80 (D-028)
+      s = apply(s, { type: "hint", now: 0 });
       s = apply(answerRight(s), { type: "next" });
     }
     expect(s.screen).toBe("pratica");
-    expect(s.session.scores.versionamento).toBe(45);
+    expect(s.session.scores.versionamento).toBe(75);
     expect(s.session.block).toMatchObject({ conceptId: "versionamento", exercise: 1 });
     expect(s.session.current).not.toBeNull();
   });
@@ -172,10 +175,10 @@ describe("telas da sessão (spec 05)", () => {
     const map = apply(s, { type: "backToMap" });
     expect(map.screen).toBe("inicio");
     expect(map.session.block).toBeNull();
-    expect(map.session.scores.versionamento).toBe(15);
+    expect(map.session.scores.versionamento).toBe(40);
     const next = apply(s, { type: "newSession", now: 9000 });
     expect(next.session.startedAt).toBe(9000);
-    expect(next.session.startScores.versionamento).toBe(15);
+    expect(next.session.startScores.versionamento).toBe(40);
   });
 
   it("MVP concluído: começar leva ao resumo", () => {

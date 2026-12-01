@@ -7,6 +7,7 @@ import { conceptState, initialScores, MASTERY_THRESHOLD, type Scores, updateUnlo
 import {
   applyEvent,
   correctEvent,
+  EVENT_DELTA,
   type EvidenceEvent,
   type EvidenceRecord,
   errorEvent,
@@ -224,9 +225,7 @@ export function eventFor(progress: ActivityProgress, outcome: Outcome): Evidence
 
 /** Quanto um acerto vale agora, dadas as dicas já abertas. */
 export function correctValueNow(progress: ActivityProgress): number {
-  return { correct_no_hint: 15, correct_one_hint: 10, correct_many_hints: 5 }[
-    correctEvent(progress.hintsUsed) as "correct_no_hint" | "correct_one_hint" | "correct_many_hints"
-  ];
+  return EVENT_DELTA[correctEvent(progress.hintsUsed)];
 }
 
 export interface SubmitResult {

@@ -70,6 +70,9 @@ describe("próximo passo e blocos (spec 04, D-020)", () => {
     for (let i = 1; i <= 3; i++) {
       expect(s.block!.exercise).toBe(i);
       seen.push(s.current!.activityId);
+      // com dica aberta (correct_one_hint, +25), a pontuação só chega a 80 no limite do
+      // bloco (75), então o bloco termina pelos 3 exercícios, não pelo domínio (80)
+      s = openHint(s, T);
       s = correct(s);
       expect(isLastOfBlock(s)).toBe(i === 3);
       s = advance(s);
@@ -77,12 +80,12 @@ describe("próximo passo e blocos (spec 04, D-020)", () => {
     expect(s.block).toBeNull();
     expect(s.current).toBeNull();
     expect(new Set(seen).size).toBe(3);
-    expect(s.scores.versionamento).toBe(45);
+    expect(s.scores.versionamento).toBe(75);
   });
 
   it("o bloco termina antes se o conceito chega a 80", () => {
     let s = startBlock(withScores({ versionamento: 75 }));
-    s = correct(s); // 90
+    s = correct(s); // 100 (clampado)
     expect(isLastOfBlock(s)).toBe(true);
     expect(advance(s).block).toBeNull();
   });
@@ -99,7 +102,9 @@ describe("próximo passo e blocos (spec 04, D-020)", () => {
 
   it("depois do bloco, o próximo passo pode ser o mesmo conceito", () => {
     let s = startBlock(createSession());
-    for (let i = 0; i < 3; i++) s = advance(correct(s));
+    // com dica aberta a cada exercício, a pontuação fica em 75 após o bloco (abaixo de 80)
+    for (let i = 0; i < 3; i++) s = advance(correct(openHint(s, T)));
+    expect(s.scores.versionamento).toBe(75);
     expect(nextStep(s)?.conceptId).toBe("versionamento");
     s = startBlock(s);
     // as atividades menos concluídas vêm primeiro; todas já foram feitas uma vez
@@ -119,8 +124,8 @@ describe("próximo passo e blocos (spec 04, D-020)", () => {
       }
     }
     expect(candidateConcepts(s)).toEqual([]);
-    expect(exercises).toBe(13 * 6); // 6 acertos de +15 por conceito para chegar a 80
-    expect(blocks).toBe(13 * 2);
+    expect(exercises).toBe(13 * 2); // 2 acertos de +40 por conceito para chegar a 80 (D-028)
+    expect(blocks).toBe(13);
   });
 
   it("marca a apresentação como vista", () => {
@@ -131,30 +136,30 @@ describe("próximo passo e blocos (spec 04, D-020)", () => {
 });
 
 describe("avaliação e dicas (spec 02 e 04)", () => {
-  it("1 dica e acerto → correct_one_hint (+10)", () => {
+  it("1 dica e acerto → correct_one_hint (+25)", () => {
     let s = openHint(startBlock(createSession()), T);
     expect(s.current!.hintsUsed).toBe(1);
-    expect(correctValueNow(s.current!)).toBe(10);
+    expect(correctValueNow(s.current!)).toBe(25);
     const r = submit(s, "correct", T);
     expect(r.event).toBe("correct_one_hint");
     s = r.session;
-    expect(s.scores.versionamento).toBe(10);
+    expect(s.scores.versionamento).toBe(25);
   });
 
   it("não abre mais de 3 dicas", () => {
     let s = startBlock(createSession());
     for (let i = 0; i < 5; i++) s = openHint(s, T);
     expect(s.current!.hintsUsed).toBe(3);
-    expect(correctValueNow(s.current!)).toBe(5);
+    expect(correctValueNow(s.current!)).toBe(15);
   });
 
-  it("erro na 1ª tentativa (−5), depois erro após tentativa (−2)", () => {
+  it("erro na 1ª tentativa (−10), depois erro após tentativa (−5)", () => {
     const s0 = startBlock(withScores({ versionamento: 20 }));
     const r1 = submit(s0, "error", T);
     expect(r1.event).toBe("error_first_try");
     const r2 = submit(r1.session, "error", T);
     expect(r2.event).toBe("error_after_help");
-    expect(r2.session.scores.versionamento).toBe(13);
+    expect(r2.session.scores.versionamento).toBe(5);
   });
 
   it("parcial vale uma vez por atividade", () => {
@@ -223,7 +228,7 @@ describe("revisão de pré-requisito (D-021)", () => {
     expect(s.current!.hintsUsed).toBe(1);
     expect(s.current!.consecutiveErrors).toBe(0);
     expect(s.scores["git-add"]).toBe(scoreBefore);
-    expect(s.scores["staging-area"]).toBe(87);
+    expect(s.scores["staging-area"]).toBe(100);
     expect(s.block!.exercise).toBe(1);
   });
 
@@ -262,11 +267,11 @@ describe("sessão e resumo (spec 05)", () => {
     let s = createSession(1000);
     s = startBlock(s);
     s = openHint(s, T);
-    s = advance(correct(s)); // +10
-    s = advance(correct(s)); // +15
+    s = advance(correct(s)); // +25
+    s = advance(correct(s)); // +40
     s = recordSolvedCommands(s, ["git init"]);
     const summary = sessionSummary(s);
-    expect(summary.changes).toEqual([{ conceptId: "versionamento", before: 0, after: 25 }]);
+    expect(summary.changes).toEqual([{ conceptId: "versionamento", before: 0, after: 65 }]);
     expect(summary.exercises).toBe(2);
     expect(summary.hints).toBe(1);
     expect(summary.reviews).toBe(0);
@@ -277,7 +282,7 @@ describe("sessão e resumo (spec 05)", () => {
   it("lista conceitos liberados na sessão", () => {
     let s = withScores({ versionamento: 60 });
     s = startBlock(s);
-    s = advance(correct(s)); // 75 → libera Git
+    s = advance(correct(s)); // 100 (clampado) → libera Git
     expect(sessionSummary(s).unlockedNow).toEqual(["git"]);
   });
 
@@ -285,7 +290,7 @@ describe("sessão e resumo (spec 05)", () => {
     let s = startBlock(createSession(0));
     s = advance(correct(s));
     s = newSession(s, 5000);
-    expect(s.scores.versionamento).toBe(15);
+    expect(s.scores.versionamento).toBe(40);
     expect(s.startedAt).toBe(5000);
     expect(sessionSummary(s)).toMatchObject({ changes: [], exercises: 0, hints: 0, commands: [] });
     expect(s.block).toBeNull();

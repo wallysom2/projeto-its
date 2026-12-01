@@ -283,14 +283,19 @@ Cada conceito começa com pontuação **0** e permanece no intervalo de 0 a 100:
 
 | Evento observado | Alteração |
 |---|---:|
-| Resposta correta sem dica | +15 |
-| Resposta correta após uma dica | +10 |
-| Resposta correta após duas ou mais dicas | +5 |
-| Resposta parcialmente correta | +5 |
-| Erro após tentativa sem dica | -5 |
-| Erro após dica ou tentativa adicional | -2 |
+| Resposta correta sem dica | +40 |
+| Resposta correta após uma dica | +25 |
+| Resposta correta após duas ou mais dicas | +15 |
+| Resposta parcialmente correta | +15 |
+| Erro após tentativa sem dica | -10 |
+| Erro após dica ou tentativa adicional | -5 |
 | Pedido de explicação ou nova tentativa | 0 |
 | Limite mínimo e máximo | 0 a 100 |
+
+Os valores foram revistos (D-028): como cada conceito do MVP tem só 2 ou 3 atividades
+distintas (D-018), acertar sem dica todas as atividades disponíveis já deve alcançar o
+limiar de domínio (80), sem depender de repetir as mesmas poucas perguntas em um segundo
+bloco inteiro.
 
 Um conceito com pontuação abaixo de 50 será considerado **não pronto** para liberar
 conteúdos dependentes. Entre 50 e 79, estará **em desenvolvimento**. A partir de 80,
@@ -586,3 +591,4 @@ O briefing estará pronto para virar especificação quando:
 | D-025 | Adotar um OLM transparente e somente para leitura, expondo estimativas por conceito, pré-requisitos e motivos das atualizações | Apoiar metacognição e autorregulação sem tratar pontuação como nota ou permitir edição manual no MVP | Confirmada |
 | D-026 | Manter o questionário aberto ao avançar entre as questões | Evitar interromper o fluxo de avaliação após a primeira resposta e permitir que o estudante conclua a sequência no chat | Confirmada |
 | D-027 | Destacar a aula oficial dentro do chat e oferecer "Seguir para o próximo tópico" quando o conceito alcançar 80 | Manter a identidade visual do Ramo na conversa e tornar explícita a transição após o critério de domínio | Confirmada |
+| D-028 | Aumentar os valores da regra de atualização (acerto sem dica: 15→40; uma dica: 10→25; duas+ dicas e parcial: 5→15; erro sem dica: -5→-10; erro com dica: -2→-5) | Com 2 ou 3 atividades por conceito (D-018), a regra antiga exigia repetir as mesmas poucas perguntas por pelo menos dois blocos para chegar a 80; os novos valores fazem acertar sem dica todas as atividades disponíveis já alcançar o limiar de domínio | Confirmada |

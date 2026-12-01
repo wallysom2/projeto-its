@@ -93,9 +93,9 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
   commits se movem entre as áreas a cada comando (animação de 520 ms, desligada com
   `prefers-reduced-motion`).
 - Feedback: marca ✓ (correto), ~ (parcial) ou ! (erro), a mudança de pontuação no formato
-  "+10 · git add" e o texto de ajuda.
+  "+40 · git add" e o texto de ajuda.
 - Escada de dicas: "Dica curta", "Dica com um passo" e "Exemplo resolvido". Os degraus
-  fechados mostram só o nome. Ao lado, quanto um acerto vale agora (+15, +10 ou +5).
+  fechados mostram só o nome. Ao lado, quanto um acerto vale agora (+40, +25 ou +15).
 - Depois do acerto: "Próximo exercício" ou, no último exercício do bloco, "Voltar ao mapa".
 
 ### Revisão

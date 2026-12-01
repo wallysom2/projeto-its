@@ -4,7 +4,7 @@
 
 - **Prioridade:** P1 (MVP)
 - **Status:** aprovada (PR #1)
-- **Decisões relacionadas:** D-003, D-014, D-025
+- **Decisões relacionadas:** D-003, D-014, D-025, D-028
 
 ## Objetivo
 
@@ -33,7 +33,7 @@ o protótipo, não uma medida psicométrica.
 1. O estudante responde a uma atividade (spec 04).
 2. O tutor classifica o resultado como um evento.
 3. O modelo aplica a alteração correspondente à pontuação do conceito da atividade.
-4. O estudante vê a mudança ("Commit: 35 → 50, +15 por acerto sem dica") e o novo estado
+4. O estudante vê a mudança ("Commit: 35 → 75, +40 por acerto sem dica") e o novo estado
    no grafo.
 
 ## Regras
@@ -43,13 +43,16 @@ o protótipo, não uma medida psicométrica.
 
    | Evento | Identificador | Alteração |
    |---|---|---:|
-   | Resposta correta sem dica | `correct_no_hint` | +15 |
-   | Resposta correta após uma dica | `correct_one_hint` | +10 |
-   | Resposta correta após duas ou mais dicas | `correct_many_hints` | +5 |
-   | Resposta parcialmente correta | `partial` | +5 |
-   | Erro na primeira tentativa, sem dica | `error_first_try` | −5 |
-   | Erro após dica ou após outra tentativa | `error_after_help` | −2 |
+   | Resposta correta sem dica | `correct_no_hint` | +40 |
+   | Resposta correta após uma dica | `correct_one_hint` | +25 |
+   | Resposta correta após duas ou mais dicas | `correct_many_hints` | +15 |
+   | Resposta parcialmente correta | `partial` | +15 |
+   | Erro na primeira tentativa, sem dica | `error_first_try` | −10 |
+   | Erro após dica ou após outra tentativa | `error_after_help` | −5 |
    | Pedido de dica, explicação ou nova tentativa | `help_request` | 0 |
+
+   Valores revistos por D-028: como cada conceito do MVP tem só 2 ou 3 atividades (D-018),
+   acertar sem dica todas as atividades disponíveis já deve alcançar o limiar de domínio (80).
 
 3. O evento depende do histórico da atividade atual:
    - "dicas usadas" = número de dicas abertas nesta atividade;
@@ -62,7 +65,7 @@ o protótipo, não uma medida psicométrica.
 7. Todo evento aplicado é registrado no histórico da sessão com: conceito, atividade,
    evento, pontuação antes e depois, horário.
 8. Cada mudança gera uma explicação em linguagem simples, por exemplo:
-   "+10 porque você acertou depois de uma dica".
+   "+25 porque você acertou depois de uma dica".
 
 ## Dados e estados
 
@@ -83,9 +86,9 @@ o protótipo, não uma medida psicométrica.
 
 ### Cenário: aluno que acerta
 - Dado que "Commit" tem 0
-- Quando o estudante acerta 6 atividades sem dica
-- Então a pontuação passa por 15, 30, 45, 60, 75, 90
-- E o conceito está "Apto para avançar" a partir da 6ª
+- Quando o estudante acerta 3 atividades sem dica
+- Então a pontuação passa por 40, 80, 100
+- E o conceito está "Apto para avançar" a partir da 2ª
 
 ### Cenário: teto
 - Dado que "Commit" tem 95
@@ -99,14 +102,14 @@ o protótipo, não uma medida psicométrica.
 
 ### Cenário: desempenho misto
 - Dado que "Commit" tem 40
-- Quando o estudante erra na primeira tentativa (−5 → 35), abre uma dica (0 → 35) e acerta
-  (+10 → 45)
-- Então a pontuação final é 45 e o histórico tem 3 registros
+- Quando o estudante erra na primeira tentativa (−10 → 30), abre uma dica (0 → 30) e acerta
+  (+25 → 55)
+- Então a pontuação final é 55 e o histórico tem 3 registros
 
 ### Cenário: erro depois de dica
 - Dado que o estudante abriu uma dica antes de responder
 - Quando erra na primeira verificação
-- Então o evento é `error_after_help` (−2)
+- Então o evento é `error_after_help` (−5)
 
 ### Cenário: estudante inspeciona o próprio modelo
 - Dado que uma resposta alterou a pontuação de "Commit"

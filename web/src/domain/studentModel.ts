@@ -11,13 +11,20 @@ export type EvidenceEvent =
   | "error_after_help"
   | "help_request";
 
+/**
+ * Cada conceito do MVP tem só 2 ou 3 atividades distintas (D-018), então os valores devem
+ * permitir que acertar, sem dica, todas as atividades disponíveis já alcance o limiar de
+ * domínio (80): com 2 atividades, 2 × 40 = 80; com 3, o terceiro acerto só reforça a
+ * estimativa até o teto de 100. Antes, eram necessários 6 acertos (dois blocos completos),
+ * o que obrigava repetir as mesmas 2 ou 3 perguntas sem nenhuma pergunta nova (D-028).
+ */
 export const EVENT_DELTA: Record<EvidenceEvent, number> = {
-  correct_no_hint: 15,
-  correct_one_hint: 10,
-  correct_many_hints: 5,
-  partial: 5,
-  error_first_try: -5,
-  error_after_help: -2,
+  correct_no_hint: 40,
+  correct_one_hint: 25,
+  correct_many_hints: 15,
+  partial: 15,
+  error_first_try: -10,
+  error_after_help: -5,
   help_request: 0,
 };
 
@@ -83,7 +90,7 @@ export function applyEvent(
   };
 }
 
-/** Explicação em linguagem simples, ex.: "Commit: 35 → 50 (+15 porque você acertou sem dica)". */
+/** Explicação em linguagem simples, ex.: "Commit: 35 → 75 (+40 porque você acertou sem dica)". */
 export function explainRecord(record: EvidenceRecord): string {
   const concept = getConcept(record.conceptId);
   const label = concept.mvpLabel ?? concept.label;
