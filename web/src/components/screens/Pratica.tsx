@@ -213,18 +213,17 @@ export function Pratica({ state, activity, dispatch }: Props) {
           onSelect={(conceptId) => dispatch({ type: "selectConcept", conceptId })}
           onRevisit={(conceptId) => dispatch({ type: "visitConcept", conceptId })}
         />
-        <button
-          type="button"
-          className={`rm-btn w-full ${practiceStarted ? "rm-btn--ghost" : "rm-btn--primary"}`}
-          onClick={() => dispatch({ type: practiceStarted ? "closeQuiz" : "openQuiz" })}
-        >
-          {practiceStarted ? "Fechar questionário" : "Fazer questionário"}
-        </button>
-        <p className="m-0 text-xs text-ink-muted">
-          {practiceStarted
-            ? "Você pode fechar para voltar à aula. A atividade fica guardada e volta quando você reabrir."
-            : "Abra o questionário quando se sentir pronto. Ele aparecerá abaixo da aula."}
-        </p>
+        {/* "Fazer questionário" fica só no fim da aula; aqui sobra o fechar (D-031, D-036). */}
+        {practiceStarted && (
+          <>
+            <button type="button" className="rm-btn rm-btn--ghost w-full" onClick={() => dispatch({ type: "closeQuiz" })}>
+              Fechar questionário
+            </button>
+            <p className="m-0 text-xs text-ink-muted">
+              Você pode fechar para voltar à aula. A atividade fica guardada e volta quando você reabrir no fim da aula.
+            </p>
+          </>
+        )}
         {currentScore >= MASTERY_THRESHOLD && (
           <div className="flex flex-col gap-2 rounded-lg bg-accent-tint p-3">
             <p className="m-0 text-xs">Você já consolidou {currentLabel} ({currentScore}/100).</p>

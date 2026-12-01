@@ -182,7 +182,7 @@ function startTutorSession(state: AppState, session: Session): AppState {
 
 /**
  * Conceito já consolidado (80+): "próxima questão" continua no mesmo conceito, para quem quer
- * chegar a 100. Trocar de conceito é uma escolha explícita no botão abaixo do mapa.
+ * chegar a 100. Trocar de conceito é uma escolha explícita (botão abaixo do mapa ou cartão de consolidação).
  */
 function continueMastered(state: AppState, session: Session): AppState | null {
   const { block } = session;

@@ -40,7 +40,7 @@ graduais ou as regras do modelo do aluno.
 3. O estudante pode rever conceitos anteriores do MVP que já foram apresentados;
    essa revisão não troca a atividade nem altera a etapa atual.
 4. Depois da explicação, o estudante pode continuar conversando ou escolher explicitamente
-   "Fazer questionário" no painel abaixo do mapa.
+   "Fazer questionário" no fim da aula.
 5. Só após essa escolha a atividade oficial da etapa atual aparece abaixo da aula, com
    alternativas, terminal simulado e feedback.
 6. Quando precisa de apoio durante a atividade, o estudante pede uma dica no botão da
@@ -127,7 +127,7 @@ nem as dicas fechadas. Nada é salvo no servidor ou no cliente após a atividade
 
 ### Cenário: tutor envia questão cadastrada
 - Dado que o agente já ensinou o conceito usando os materiais oficiais
-- Quando o estudante escolhe "Fazer questionário" abaixo do mapa
+- Quando o estudante escolhe "Fazer questionário" no fim da aula
 - Então uma atividade selecionada do catálogo aparece abaixo da aula e a resposta é
 verificada pelo avaliador determinístico existente
 

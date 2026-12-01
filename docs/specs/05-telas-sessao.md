@@ -69,8 +69,8 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
   questionário à direita; em telas estreitas, empilhar mapa e aula.
 - A conversa com o agente tutor fica num botão flutuante no canto inferior direito, que abre
   uma janela de chat sobre a página (spec 07). O mesmo chat aparece na tela de Início.
-- A coluna esquerda mostra o mapa focado no conceito atual, o botão "Fazer questionário"
-  logo abaixo do mapa e a barra de domínio do conceito atual.
+- A coluna esquerda mostra o mapa focado no conceito atual, o botão "Fechar questionário"
+  (só com o questionário aberto) e a barra de domínio do conceito atual.
 - A barra existente mostra a pontuação atualizada após cada resposta e informa quando o
   estudante está apto para avançar (80+). Informa que se trata de estimativa, não nota, e
   que o feedback explica as mudanças.
@@ -78,11 +78,11 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
   ordem do grafo ("Introdução - Versionamento de código" para o primeiro conceito). Na revisão
   de um conceito anterior, mostra "Revisão: Nome" e lembra a etapa atual.
 - O botão "Fazer questionário" abre a atividade abaixo da aula guiada; antes do clique, a
-  questão fica fechada. Ele aparece abaixo do mapa e também no fim do cartão da aula; na
-  revisão de um conceito anterior, o fim do cartão oferece "Voltar para" a etapa atual.
+  questão fica fechada. Ele fica só no fim do cartão da aula (D-036); na revisão de um
+  conceito anterior, o fim do cartão oferece "Voltar para" a etapa atual.
 - Depois que o estudante abre o questionário, ele continua visível ao corrigir uma resposta
   e ao avançar para as próximas questões. O estudante pode fechá-lo no botão "Fechar
-  questionário" (abaixo do mapa) e reabri-lo depois, com a atividade guardada (D-031); ele
+  questionário" (abaixo do mapa) e reabri-lo depois no fim da aula, com a atividade guardada (D-031); ele
   também fecha ao voltar ao mapa pelo Ramo, ao iniciar uma nova sessão ou ao trocar de conceito.
 - O relógio da sessão e o lembrete de pausa só funcionam com o pomodoro ativado (D-032).
 - Quando a pontuação do conceito atual chega a 80 ou mais, aparece na coluna esquerda,
@@ -99,7 +99,7 @@ diagnosticar (mapa), propor (apresentação), praticar com feedback (prática), 
   domínio fica visível na coluna esquerda, com marcas em 50 e 80 e o texto "faltam N para
   avançar".
 - Múltipla escolha: alternativas e "Verificar".
-- Antes do início da atividade, manter o botão "Fazer questionário" abaixo do mapa;
+- Antes do início da atividade, manter o botão "Fazer questionário" no fim da aula;
   conversar com o tutor ou rever um conceito anterior não apresenta a questão nem altera pontuação.
 - Terminal: terminal escuro com o título `~/projeto (main)` (ou `~/projeto` antes do
   `git init`), as áreas do Git ao lado, "Verificar" e "Reiniciar tarefa". Arquivos e
