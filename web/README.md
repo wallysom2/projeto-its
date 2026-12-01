@@ -29,6 +29,7 @@ npm run build
 | `src/components/screens/` | As cinco telas da sessão | 05 |
 | `src/components/ramo/` | Componentes do Ramo em React: mapa, áreas do Git, terminal, feedback, dicas, medidor | 05 |
 | `src/components/appState.ts` | Reducer das telas e transições | 05 |
+| `src/components/stage/` | Palco animado: plano de cada comando, bolinhas, chips de estado e "O que mudou" | 06 |
 | `src/styles/` | Cópia dos tokens e do CSS dos componentes do Ramo (fonte: `docs/design-system`) | — |
 | `src/app/` | Página do Next.js, fontes e estilos globais | — |
 

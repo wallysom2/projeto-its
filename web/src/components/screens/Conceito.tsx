@@ -6,6 +6,7 @@ import { type ConceptId, displayLabel, effectivePrerequisites, getConcept } from
 import { run } from "@/simulator/commands";
 import type { Action } from "../appState";
 import { GitAreas } from "../ramo/GitAreas";
+import { planFor } from "../stage/stageModel";
 
 /** Destaca as partes da sintaxe que o estudante troca (<arquivo>, <mensagem>). */
 function Syntax({ text }: { text: string }) {
@@ -75,6 +76,8 @@ function Demo({ conceptId }: { conceptId: ConceptId }) {
           repo={showAfter ? result.state : demo.before}
           effects={showAfter ? result.effects : []}
           effectSeq={showAfter ? replay * 2 + 1 : replay * 2}
+          plan={showAfter ? planFor(demo.command, result, demo.before) : null}
+          playKey={showAfter ? replay * 2 + 1 : replay * 2}
           compact
           label="Depois do comando"
         />

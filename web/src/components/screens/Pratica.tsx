@@ -5,10 +5,11 @@ import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSugges
 import type { Action, AppState } from "../appState";
 import { ChoiceOptions } from "../ramo/ChoiceOptions";
 import { Feedback } from "../ramo/Feedback";
-import { GitAreas } from "../ramo/GitAreas";
 import { HintLadder } from "../ramo/HintLadder";
 import { MasteryMeter } from "../ramo/MasteryMeter";
 import { Terminal } from "../ramo/Terminal";
+import { RepoStage } from "../stage/RepoStage";
+import { focusFor } from "../stage/stageModel";
 
 interface Props {
   state: AppState;
@@ -116,21 +117,15 @@ export function Pratica({ state, activity, dispatch }: Props) {
             {actions}
           </div>
           <div className="flex min-w-0 flex-col gap-5">
-            <section className="rm-panel overflow-hidden">
-              <div className="p-3">
-                <GitAreas repo={state.repo} effects={state.effects} effectSeq={state.effectSeq} />
-              </div>
-              <div className={`rm-caption ${state.caption?.error ? "is-error" : ""}`} aria-live="polite">
-                {state.caption ? (
-                  <>
-                    <code>{state.caption.command}</code>
-                    <p>{state.caption.text}</p>
-                  </>
-                ) : (
-                  <p className="text-ink-muted!">Cada comando aparece aqui como uma mudança nas áreas do Git.</p>
-                )}
-              </div>
-            </section>
+            <RepoStage
+              repo={state.repo}
+              effects={state.effects}
+              effectSeq={state.effectSeq}
+              stageSeq={state.stageSeq}
+              caption={state.caption}
+              stage={state.stage}
+              focus={focusFor(activity.conceptId)}
+            />
             {hints}
           </div>
         </div>
