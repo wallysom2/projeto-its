@@ -293,16 +293,18 @@ describe("autorregulação e relógio (D-031)", () => {
     expect(s.session.current!.activityId).toBe(activityId);
   });
 
-  it("com o pomodoro desligado o tempo da sessão não conta", () => {
+  it("com o pomodoro desligado o tempo não conta e, ao religar, recomeça do zero", () => {
     const min = 60_000;
     let s = apply(initialAppState(0), { type: "startClock", now: 1000 });
+    s = apply(s, { type: "dismissTimeNotice" });
     s = apply(s, { type: "togglePomodoro", now: 1000 + 10 * min }); // desliga após 10 min
     expect(s.pomodoroEnabled).toBe(false);
-    expect(s.clockMs).toBe(10 * min);
+    expect(s.clockMs).toBe(0);
     expect(s.clockSince).toBeNull();
-    s = apply(s, { type: "togglePomodoro", now: 1000 + 40 * min }); // 30 min desligado
+    s = apply(s, { type: "togglePomodoro", now: 1000 + 40 * min }); // religa depois de 30 min
     expect(s.pomodoroEnabled).toBe(true);
-    expect(s.clockMs).toBe(10 * min);
+    expect(s.clockMs).toBe(0);
     expect(s.clockSince).toBe(1000 + 40 * min);
+    expect(s.timeNoticeDismissed).toBe(false);
   });
 });

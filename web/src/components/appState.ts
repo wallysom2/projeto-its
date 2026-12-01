@@ -415,12 +415,10 @@ export function reducer(state: AppState, action: Action): AppState {
     }
 
     case "togglePomodoro": {
-      // O tempo só conta com o pomodoro ligado: ao desligar, guarda o que já correu e para.
-      if (state.pomodoroEnabled) {
-        const running = state.clockSince === null ? 0 : action.now - state.clockSince;
-        return { ...state, pomodoroEnabled: false, clockMs: state.clockMs + running, clockSince: null };
-      }
-      return { ...state, pomodoroEnabled: true, clockSince: action.now };
+      // O tempo só conta com o pomodoro ligado: ao desligar, o relógio para; ao religar,
+      // começa um ciclo novo, do zero.
+      if (state.pomodoroEnabled) return { ...state, pomodoroEnabled: false, clockMs: 0, clockSince: null };
+      return { ...state, pomodoroEnabled: true, clockMs: 0, clockSince: action.now, timeNoticeDismissed: false };
     }
 
     case "devJumpTo": {
