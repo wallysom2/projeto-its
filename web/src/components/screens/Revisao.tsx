@@ -31,7 +31,7 @@ export function Revisao({ state, activity, dispatch }: { state: AppState; activi
           <section className="rm-panel flex flex-col gap-4 p-6">
             <div className="flex flex-col gap-2">
               <span className="rm-eyebrow">Pergunta rápida</span>
-              <p className="m-0 text-lg leading-[27px] font-medium">{activity.prompt}</p>
+              <p className="m-0 whitespace-pre-wrap text-lg leading-[27px] font-medium">{activity.prompt}</p>
             </div>
             <ChoiceOptions
               activity={activity}

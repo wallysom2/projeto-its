@@ -288,7 +288,7 @@ export function TutorChat({
             <article className="flex w-full flex-col gap-4 self-start rounded-xl border border-line bg-surface-sunk p-4 sm:p-5" aria-label="Atividade sugerida pelo tutor">
               <div className="flex flex-col gap-1">
                 <span className="rm-eyebrow">Atividade do questionário</span>
-                <p className="m-0 text-sm leading-6">{activityPrompt}</p>
+                <p className="m-0 whitespace-pre-wrap text-sm leading-6"><FormattedText text={activityPrompt} /></p>
               </div>
               {activityContent}
               {!hintsRemaining && <p className="m-0 text-xs text-ink-muted">As dicas desta atividade já foram usadas.</p>}
