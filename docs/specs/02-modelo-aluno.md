@@ -4,12 +4,24 @@
 
 - **Prioridade:** P1 (MVP)
 - **Status:** aprovada (PR #1)
-- **Decisões relacionadas:** D-003, D-014
+- **Decisões relacionadas:** D-003, D-014, D-025
 
 ## Objetivo
 
 Manter uma estimativa explicável do domínio de cada conceito, atualizada a cada evidência,
 para que o tutor escolha a próxima intervenção e explique ao estudante por que a escolheu.
+
+## Modelo aberto do aprendiz (OLM)
+
+O modelo é apresentado ao estudante por meio do mapa de conceitos, da barra de domínio do
+conceito atual, do feedback que explica cada mudança e do resumo da sessão. O estudante pode
+inspecionar estados, estimativas, pré-requisitos e evidências. No MVP, esse acesso é
+transparente e somente para leitura: a pontuação continua sendo atualizada pelas regras
+determinísticas, sem edição direta pelo estudante.
+
+Essa exposição apoia metacognição e autorregulação: o estudante monitora o progresso,
+identifica o que quer rever e escolhe quando está pronto para tentar a atividade. A
+estimativa deve ser descrita como estimativa de domínio, nunca como nota ou diagnóstico.
 
 ## Contexto
 
@@ -95,6 +107,12 @@ o protótipo, não uma medida psicométrica.
 - Dado que o estudante abriu uma dica antes de responder
 - Quando erra na primeira verificação
 - Então o evento é `error_after_help` (−2)
+
+### Cenário: estudante inspeciona o próprio modelo
+- Dado que uma resposta alterou a pontuação de "Commit"
+- Quando o estudante consulta o mapa ou a barra de domínio
+- Então vê a estimativa atual, o estado do conceito e o motivo da última mudança
+- E a interface esclarece que a pontuação é uma estimativa, não uma nota
 
 ## Fora de escopo
 

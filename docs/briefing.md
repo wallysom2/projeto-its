@@ -312,6 +312,38 @@ O estudante deverá receber explicações compreensíveis sobre:
 - como uma dica ou resposta contribuiu para a avaliação;
 - como retomar uma atividade ou corrigir um entendimento.
 
+### 4.6 Modelo aberto do aprendiz (Open Learner Model)
+
+O ITS adotará um **Open Learner Model (OLM)** simples, visível e interativo: o estudante
+poderá consultar no mapa os conceitos já percorridos, seus estados e as estimativas de
+domínio; na barra, acompanhar a pontuação do conceito atual; e, após uma resposta, ver qual
+evidência alterou essa estimativa. Ao selecionar um conceito, também poderá conferir seus
+pré-requisitos e o que falta para avançar. O resumo da sessão mostra as mudanças de
+pontuação e os conceitos liberados.
+
+Essa abordagem operacionaliza a **metacognição** (Flavell) e a **autorregulação da
+aprendizagem — SRL** (Zimmerman): as visualizações ajudam o estudante a monitorar o que
+estima saber, reconhecer lacunas e decidir se continua estudando ou inicia o questionário.
+Relaciona-se ao laço externo (planejar o próximo passo) e ao interno (monitorar o resultado
+de cada tentativa). No primeiro ciclo, o modelo é transparente, mas não negociável: o
+estudante pode inspecionar as estimativas e suas evidências, mas não editar diretamente a
+pontuação.
+
+Referências para esta abordagem: Bull e Kay (2016), [*Introducing learning visualisations
+and metacognitive support in a persuadable open learner model*](https://doi.org/10.1145/2883851.2883853);
+Flavell (1979), [*Metacognition and cognitive monitoring*](https://doi.org/10.1037/0003-066X.34.10.906);
+Zimmerman (2002), [*Becoming a Self-Regulated Learner: An Overview*](https://doi.org/10.1207/s15430421tip4102_2).
+
+Para reduzir sobrecarga e ansiedade, o mapa da sessão mostra a vizinhança do conceito atual
+por padrão; o mapa completo fica disponível sob demanda. As pontuações são chamadas de
+estimativas, nunca de notas ou diagnósticos, e o feedback explica como cada resposta afetou
+o modelo. Uma pontuação baixa não impede o estudante de continuar praticando o conceito já
+liberado.
+
+Esta é uma **abordagem de transparência do modelo do aluno**, não uma quarta teoria para a
+contagem exigida pelo enunciado. Ela complementa as três inspirações da seção 5.1 e os
+princípios de metacognição e agência já descritos.
+
 ## 5. Modelo pedagógico
 
 O modelo pedagógico define como o ITS transforma evidências do modelo do aluno em intervenções de ensino.
@@ -337,6 +369,11 @@ As três inspirações abaixo foram selecionadas a partir do material
 | Construtivismo e metodologias ativas (Jean Piaget/Seymour Papert) | Propor problemas de versionamento para o estudante escolher e executar comandos, tratando erros como oportunidade de revisão | Interno |
 | Sociointeracionismo e Zona de Desenvolvimento Proximal (Vygotsky) | Oferecer dicas graduais e explicações contextualizadas, funcionando como mediador entre o que o estudante faz sozinho e o que consegue fazer com ajuda | Interno |
 
+O OLM é aplicado transversalmente a essas três inspirações. O mapa e as barras tornam o
+estado de aprendizagem observável; os motivos das recomendações e o feedback mostram como
+as evidências são interpretadas; e a decisão do estudante de continuar estudando ou iniciar
+o questionário apoia o monitoramento e o planejamento da própria aprendizagem.
+
 Essas escolhas justificam funcionalidades concretas: grafo progressivo, simulador de
 terminal, feedback após cada tentativa, dicas graduais e recomendação de revisão de
 pré-requisitos. A aprendizagem para o domínio, também apresentada no material de aula,
@@ -355,6 +392,7 @@ As referências bibliográficas completas serão registradas na versão final do
   como criação de branches, commits, merges e worktrees.
 - **Metacognição:** quando adequado, incentivar o estudante a explicar seu raciocínio e refletir sobre seus erros.
 - **Agência do estudante:** permitir solicitar ajuda, revisar e tentar novamente.
+- **Modelo aberto do aprendiz (OLM):** mostrar estimativas por conceito, estados, pré-requisitos e motivos de atualização em linguagem acessível, apoiando a autorregulação sem tratar estimativas como notas.
 
 ### 5.3 Ciclo pedagógico
 
@@ -543,3 +581,8 @@ O briefing estará pronto para virar especificação quando:
 | D-020 | Organizar a prática em blocos de até 3 exercícios por conceito, voltando ao mapa ao fim de cada bloco | Dar pausas naturais na sessão, mostrar o progresso com frequência e seguir o fluxo dos protótipos | Confirmada |
 | D-021 | Sugerir revisão após 3 erros seguidos, do pré-requisito direto de menor pontuação; o estudante faz 1 atividade dele e volta ao mesmo exercício | Diverge da spec 04 original (2 erros, só pré-requisito abaixo de 80 e seleção normal depois). Com a seleção normal, o estudante ficava preso no pré-requisito até 80; e, como os blocos seguem o caminho, os pré-requisitos já estão em 80 ou mais, então a condição "abaixo de 80" impedia a revisão de aparecer | Confirmada |
 | D-022 | Transformar as áreas do Git num palco animado: caminho de cada comando, falha visível, chips de estado e "O que mudou" (spec 06) | Mostrar o efeito de cada comando sem depender da saída do terminal, reforçando a aprendizagem visual (D-007). Inspirado em visualizações didáticas em passos, adaptado ao Ramo | Proposta |
+| D-023 | Limitar o ensino do agente à etapa atual e permitir revisão de etapas anteriores; só abrir o questionário quando o estudante escolher | Preservar a progressão por pré-requisitos, apoiar revisão sem trocar a atividade atual e dar ao estudante controle sobre quando quer ser avaliado | Confirmada |
+| D-024 | Manter o mapa do aluno à esquerda do chat, com "Fazer questionário" abaixo do mapa e a barra de domínio visível | Permitir acompanhar a posição no percurso e o resultado de cada tentativa sem sair da conversa | Confirmada |
+| D-025 | Adotar um OLM transparente e somente para leitura, expondo estimativas por conceito, pré-requisitos e motivos das atualizações | Apoiar metacognição e autorregulação sem tratar pontuação como nota ou permitir edição manual no MVP | Confirmada |
+| D-026 | Manter o questionário aberto ao avançar entre as questões | Evitar interromper o fluxo de avaliação após a primeira resposta e permitir que o estudante conclua a sequência no chat | Confirmada |
+| D-027 | Destacar a aula oficial dentro do chat e oferecer "Seguir para o próximo tópico" quando o conceito alcançar 80 | Manter a identidade visual do Ramo na conversa e tornar explícita a transição após o critério de domínio | Confirmada |

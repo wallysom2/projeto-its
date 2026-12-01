@@ -18,6 +18,7 @@ import {
   type Session,
   skip,
   startBlock,
+  startBlockForConcept,
   submit,
 } from "@/tutor/session";
 import { type Caption, captionFor } from "./captions";
@@ -55,12 +56,16 @@ export interface AppState extends TerminalUi {
   // Tela inicial
   selectedConcept: ConceptId | null;
   fullMap: boolean;
+  /** Mantém o questionário visível no chat ao avançar entre questões. */
+  quizOpen: boolean;
   timeNoticeDismissed: boolean;
 }
 
 export type Action =
   | { type: "startClock"; now: number }
   | { type: "begin" }
+  | { type: "openQuiz" }
+  | { type: "teachConcept"; conceptId: ConceptId }
   | { type: "practice" }
   | { type: "showPresentation" }
   | { type: "run"; input: string }
@@ -128,8 +133,15 @@ export function initialAppState(now = 0): AppState {
     paused: null,
     selectedConcept: null,
     fullMap: false,
+    quizOpen: false,
     timeNoticeDismissed: false,
   };
+}
+
+function startTutorSession(state: AppState, session: Session): AppState {
+  const started = startBlock(session);
+  if (!started.block) return withActivity(state, started, "resumo");
+  return withActivity(state, markPresented(started, started.block.conceptId), "pratica");
 }
 
 /** Depois de um acerto ou pulo: próximo exercício, volta do exercício pausado ou fim do bloco. */
@@ -151,7 +163,9 @@ function afterActivity(state: AppState, session: Session, wasReviewing: boolean)
       reviewDismissed: false,
     };
   }
-  if (!session.current) return { ...withActivity(state, session, "inicio"), selectedConcept: null };
+  if (!session.current) {
+    return startTutorSession(state, session);
+  }
   return withActivity(state, session, "pratica");
 }
 
@@ -167,10 +181,17 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "begin": {
       if (state.screen !== "inicio") return state;
-      const started = startBlock(session);
-      if (!started.block) return { ...state, screen: "resumo" };
-      const screen = started.presented.has(started.block.conceptId) ? "pratica" : "conceito";
-      return withActivity(state, started, screen);
+      return startTutorSession(state, session);
+    }
+
+    case "openQuiz":
+      return state.screen === "pratica" ? { ...state, quizOpen: true } : state;
+
+    case "teachConcept": {
+      if (state.screen !== "pratica" || !session.unlocked.has(action.conceptId)) return state;
+      const started = startBlockForConcept(session, action.conceptId);
+      if (!started.current || !started.block) return state;
+      return withActivity(state, markPresented(started, action.conceptId), "pratica");
     }
 
     case "practice": {
@@ -269,14 +290,19 @@ export function reducer(state: AppState, action: Action): AppState {
     case "backToMap": {
       // abandona o bloco em andamento (sem mudar pontuação) e volta ao mapa
       const cleared = { ...session, block: null, current: null, resume: null };
-      return { ...withActivity(state, cleared, "inicio"), paused: null };
+      return { ...withActivity(state, cleared, "inicio"), paused: null, quizOpen: false };
     }
 
     case "newSession":
-      return { ...withActivity(state, newSession(session, action.now), "inicio"), paused: null, timeNoticeDismissed: false };
+      return {
+        ...startTutorSession(state, newSession(session, action.now)),
+        paused: null,
+        quizOpen: false,
+        timeNoticeDismissed: false,
+      };
 
     case "restart":
-      return initialAppState(action.now);
+      return startTutorSession(initialAppState(action.now), createSession(action.now));
 
     case "selectConcept":
       return { ...state, selectedConcept: state.selectedConcept === action.conceptId ? null : action.conceptId };

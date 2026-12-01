@@ -144,10 +144,16 @@ function startActivity(activity: Activity, reason: string): ActivityProgress {
 export function startBlock(session: Session): Session {
   const step = nextStep(session);
   if (!step) return { ...session, block: null, current: null };
+  return startBlockForConcept(session, step.conceptId);
+}
+
+/** Começa um bloco de um conceito liberado que o estudante escolheu estudar. */
+export function startBlockForConcept(session: Session, conceptId: ConceptId): Session {
+  if (!isCandidate(session, conceptId)) return session;
   return {
     ...session,
-    block: { conceptId: step.conceptId, exercise: 1, size: BLOCK_SIZE },
-    current: startActivity(pickActivity(session, step.conceptId), step.reason),
+    block: { conceptId, exercise: 1, size: BLOCK_SIZE },
+    current: startActivity(pickActivity(session, conceptId), normalReason(session, conceptId)),
     resume: null,
   };
 }

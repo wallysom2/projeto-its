@@ -20,7 +20,7 @@ const CONTEXT: Record<Screen, string> = {
 };
 
 export function TutorApp() {
-  const [state, dispatch] = useReducer(reducer, undefined, () => initialAppState());
+  const [state, dispatch] = useReducer(reducer, undefined, () => reducer(initialAppState(), { type: "begin" }));
   const [now, setNow] = useState<number | null>(null);
 
   // O relógio só começa no navegador, para o HTML do servidor e do cliente coincidirem.
@@ -45,11 +45,16 @@ export function TutorApp() {
   else if (screen === "conceito" && session.block)
     content = <Conceito key={session.block.conceptId} conceptId={session.block.conceptId} isTerminal={activity?.kind === "terminal"} dispatch={dispatch} />;
   else if (screen === "revisao" && activity?.kind === "choice") content = <Revisao state={state} activity={activity} dispatch={dispatch} />;
-  else if (activity) content = <Pratica state={state} activity={activity} dispatch={dispatch} />;
+  else if (activity) content = <Pratica key={state.activityKey} state={state} activity={activity} dispatch={dispatch} />;
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
-      <AppHeader context={context} minutes={minutes} onEnd={screen === "resumo" ? undefined : () => dispatch({ type: "end" })} />
+      <AppHeader
+        context={context}
+        minutes={minutes}
+        onHome={() => dispatch({ type: "backToMap" })}
+        onEnd={screen === "resumo" ? undefined : () => dispatch({ type: "end" })}
+      />
       {timeUp && (
         <div className="flex flex-wrap items-center justify-center gap-3 border-b border-line bg-warning-tint px-6 py-2.5 text-sm" role="status">
           <span>Você completou {SESSION_MINUTES} minutos. Que tal encerrar e ver o resumo?</span>

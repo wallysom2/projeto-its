@@ -57,9 +57,9 @@ describe("telas da sessão (spec 05)", () => {
     expect(s.session.startedAt).toBe(500);
   });
 
-  it("primeira visita: mapa → apresentação → prática (exercício 1 de 3)", () => {
+  it("abre a conversa guiada na prática e marca o conceito como apresentado", () => {
     const s1 = apply(initialAppState(1), { type: "begin" });
-    expect(s1.screen).toBe("conceito");
+    expect(s1.screen).toBe("pratica");
     expect(s1.session.block).toMatchObject({ conceptId: "versionamento", exercise: 1 });
     const s2 = apply(s1, { type: "practice" });
     expect(s2.screen).toBe("pratica");
@@ -76,14 +76,16 @@ describe("telas da sessão (spec 05)", () => {
     expect(back.session.current!.activityId).toBe(s.session.current!.activityId);
   });
 
-  it("3 exercícios e volta ao mapa", () => {
+  it("continua no chat e abre o próximo bloco após três exercícios", () => {
     let s = apply(initialAppState(1), { type: "begin" }, { type: "practice" });
     for (let i = 1; i <= BLOCK_SIZE; i++) {
       expect(s.session.block!.exercise).toBe(i);
       s = apply(answerRight(s), { type: "next" });
     }
-    expect(s.screen).toBe("inicio");
+    expect(s.screen).toBe("pratica");
     expect(s.session.scores.versionamento).toBe(45);
+    expect(s.session.block).toMatchObject({ conceptId: "versionamento", exercise: 1 });
+    expect(s.session.current).not.toBeNull();
   });
 
   it("revisão após 3 erros e volta ao mesmo exercício com o terminal como estava", () => {
