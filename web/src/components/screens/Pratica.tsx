@@ -1,5 +1,6 @@
 import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion } from "@/tutor/session";
 import { CONCEPTS, displayLabel, getConcept } from "@/domain/concepts";
+import { MASTERY_THRESHOLD } from "@/domain/progress";
 import type { Activity } from "@/content/types";
 import { Feedback } from "../ramo/Feedback";
 import { ChoiceOptions } from "../ramo/ChoiceOptions";
@@ -156,6 +157,15 @@ export function Pratica({ state, activity, dispatch }: Props) {
           {practiceStarted ? "Questionário aberto no chat" : "Fazer questionário"}
         </button>
         {!practiceStarted && <p className="m-0 text-xs text-ink-muted">Abra o questionário quando se sentir pronto. Ele aparecerá na conversa.</p>}
+        {session.scores[concept.id] >= MASTERY_THRESHOLD && (
+          <div className="flex flex-col gap-2 rounded-lg bg-accent-tint p-3">
+            <p className="m-0 text-xs">Você já consolidou {currentLabel} ({session.scores[concept.id]}/100).</p>
+            <button type="button" className="rm-btn rm-btn--primary text-sm" onClick={() => dispatch({ type: "advanceToNextConcept" })}>
+              Seguir para o próximo conceito
+            </button>
+            <p className="m-0 text-xs text-ink-muted">Ou continue respondendo para chegar a 100.</p>
+          </div>
+        )}
         <div className="border-t border-line pt-4">
           <MasteryMeter label={currentLabel} value={session.scores[concept.id]} />
           <p className="m-0 mt-2 text-xs text-ink-muted">
@@ -165,7 +175,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
       </aside>
       <div className="min-w-0">
         <TutorChat
-          key={`${activity.id}-${state.activityKey}`}
+          key={concept.id}
           context={{
             conceptId: concept.id,
             concept: currentLabel,

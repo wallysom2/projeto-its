@@ -2,7 +2,7 @@
 import type { CommandEntry } from "@/content/types";
 import { allPrerequisites, CONCEPTS, type ConceptId } from "@/domain/concepts";
 import type { EvidenceRecord } from "@/domain/studentModel";
-import { initialScores, updateUnlocked } from "@/domain/progress";
+import { initialScores, MASTERY_THRESHOLD, updateUnlocked } from "@/domain/progress";
 import { type Effect, run } from "@/simulator/commands";
 import { emptyRepo, type RepoState } from "@/simulator/repo";
 import { type Evaluation, evaluateChoice, evaluateTerminal } from "@/tutor/evaluate";
@@ -90,6 +90,7 @@ export type Action =
   | { type: "toggleFullMap" }
   | { type: "dismissTimeNotice" }
   | { type: "visitConcept"; conceptId: ConceptId }
+  | { type: "advanceToNextConcept" }
   | { type: "togglePomodoro" }
   | { type: "devJumpTo"; conceptId: ConceptId; now: number }
   | { type: "devAutoSolve"; now: number };
@@ -349,6 +350,13 @@ export function reducer(state: AppState, action: Action): AppState {
       const started = startReviewBlockForConcept(session, action.conceptId);
       if (!started.current || !started.block) return state;
       return { ...withActivity(state, markPresented(started, action.conceptId), "pratica"), selectedConcept: null, quizOpen: false };
+    }
+
+    /** O estudante já consolidou o conceito atual (80+) e escolhe seguir, sem esperar o bloco terminar. */
+    case "advanceToNextConcept": {
+      if (state.screen !== "pratica" || !session.block || session.scores[session.block.conceptId] < MASTERY_THRESHOLD) return state;
+      const cleared = { ...session, block: null, current: null, resume: null };
+      return { ...startTutorSession(state, cleared), quizOpen: false, selectedConcept: null };
     }
 
     case "togglePomodoro":

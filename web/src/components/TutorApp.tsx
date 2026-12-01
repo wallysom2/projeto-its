@@ -53,7 +53,7 @@ export function TutorApp() {
   else if (screen === "conceito" && session.block)
     content = <Conceito key={session.block.conceptId} conceptId={session.block.conceptId} isTerminal={activity?.kind === "terminal"} dispatch={dispatch} />;
   else if (screen === "revisao" && activity?.kind === "choice") content = <Revisao state={state} activity={activity} dispatch={dispatch} />;
-  else if (activity) content = <Pratica key={state.activityKey} state={state} activity={activity} dispatch={dispatch} />;
+  else if (activity) content = <Pratica key={activity.conceptId} state={state} activity={activity} dispatch={dispatch} />;
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
