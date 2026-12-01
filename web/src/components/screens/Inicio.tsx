@@ -45,6 +45,7 @@ export function Inicio({ state, dispatch }: { state: AppState; dispatch: (a: Act
             full={state.fullMap}
             selected={state.selectedConcept}
             onSelect={(conceptId) => dispatch({ type: "selectConcept", conceptId })}
+            onRevisit={(conceptId) => dispatch({ type: "visitConcept", conceptId })}
           />
           <div>
             <button type="button" className="rm-btn rm-btn--ghost" onClick={() => dispatch({ type: "toggleFullMap" })}>

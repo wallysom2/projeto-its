@@ -4,6 +4,7 @@ import { useEffect, useReducer, useState } from "react";
 import { displayLabel, getConcept } from "@/domain/concepts";
 import { currentActivity, SESSION_MINUTES } from "@/tutor/session";
 import { initialAppState, reducer, type Screen } from "./appState";
+import { DevPanel } from "./dev/DevPanel";
 import { AppHeader } from "./ramo/AppHeader";
 import { Conceito } from "./screens/Conceito";
 import { Inicio } from "./screens/Inicio";
@@ -43,7 +44,8 @@ export function TutorApp() {
   const minutes = now !== null && session.startedAt ? Math.max(0, Math.floor((now - session.startedAt) / 60_000)) : null;
   const conceptLabel = activity ? displayLabel(getConcept(activity.conceptId)) : session.block ? displayLabel(getConcept(session.block.conceptId)) : null;
   const context = ["conceito", "pratica", "revisao"].includes(screen) && conceptLabel ? `${conceptLabel} · ${CONTEXT[screen]}` : CONTEXT[screen];
-  const timeUp = minutes !== null && minutes >= SESSION_MINUTES && screen !== "resumo" && !state.timeNoticeDismissed;
+  const timeUp =
+    state.pomodoroEnabled && minutes !== null && minutes >= SESSION_MINUTES && screen !== "resumo" && !state.timeNoticeDismissed;
 
   let content: React.ReactNode = null;
   if (screen === "inicio") content = <Inicio state={state} dispatch={dispatch} />;
@@ -60,6 +62,8 @@ export function TutorApp() {
         minutes={minutes}
         onHome={() => dispatch({ type: "backToMap" })}
         onEnd={screen === "resumo" ? undefined : () => dispatch({ type: "end" })}
+        pomodoroEnabled={state.pomodoroEnabled}
+        onTogglePomodoro={() => dispatch({ type: "togglePomodoro" })}
       />
       {timeUp && (
         <div className="flex flex-wrap items-center justify-center gap-3 border-b border-line bg-warning-tint px-6 py-2.5 text-sm" role="status">
@@ -73,6 +77,7 @@ export function TutorApp() {
         </div>
       )}
       {content}
+      {process.env.NODE_ENV === "development" && <DevPanel state={state} dispatch={dispatch} />}
     </div>
   );
 }

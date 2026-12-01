@@ -1,6 +1,6 @@
 // Estado das telas da sessão (spec 05). Reducer puro: o horário vem nas ações.
 import type { CommandEntry } from "@/content/types";
-import { CONCEPTS, type ConceptId } from "@/domain/concepts";
+import { allPrerequisites, CONCEPTS, type ConceptId } from "@/domain/concepts";
 import type { EvidenceRecord } from "@/domain/studentModel";
 import { initialScores, updateUnlocked } from "@/domain/progress";
 import { type Effect, run } from "@/simulator/commands";
@@ -20,6 +20,7 @@ import {
   skip,
   startBlock,
   startBlockForConcept,
+  startReviewBlockForConcept,
   submit,
 } from "@/tutor/session";
 import { type Caption, captionFor } from "./captions";
@@ -60,6 +61,8 @@ export interface AppState extends TerminalUi {
   /** Mantém o questionário visível no chat ao avançar entre questões. */
   quizOpen: boolean;
   timeNoticeDismissed: boolean;
+  /** O estudante pode desligar o lembrete de pausa (pomodoro); vem ligado por padrão. */
+  pomodoroEnabled: boolean;
 }
 
 export type Action =
@@ -85,7 +88,11 @@ export type Action =
   | { type: "restart"; now: number }
   | { type: "selectConcept"; conceptId: ConceptId }
   | { type: "toggleFullMap" }
-  | { type: "dismissTimeNotice" };
+  | { type: "dismissTimeNotice" }
+  | { type: "visitConcept"; conceptId: ConceptId }
+  | { type: "togglePomodoro" }
+  | { type: "devJumpTo"; conceptId: ConceptId; now: number }
+  | { type: "devAutoSolve"; now: number };
 
 const WELCOME = "Digite os comandos da tarefa. help mostra os comandos; ↑ repete o anterior.";
 
@@ -137,6 +144,7 @@ export function initialAppState(now = 0): AppState {
     fullMap: false,
     quizOpen: false,
     timeNoticeDismissed: false,
+    pomodoroEnabled: true,
   };
 }
 
@@ -336,5 +344,33 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case "dismissTimeNotice":
       return { ...state, timeNoticeDismissed: true };
+
+    case "visitConcept": {
+      const started = startReviewBlockForConcept(session, action.conceptId);
+      if (!started.current || !started.block) return state;
+      return { ...withActivity(state, markPresented(started, action.conceptId), "pratica"), selectedConcept: null, quizOpen: false };
+    }
+
+    case "togglePomodoro":
+      return { ...state, pomodoroEnabled: !state.pomodoroEnabled };
+
+    case "devJumpTo": {
+      if (process.env.NODE_ENV !== "development") return state;
+      const scores = { ...session.scores };
+      for (const id of allPrerequisites(action.conceptId)) scores[id] = Math.max(scores[id], 85);
+      const unlocked = updateUnlocked(scores, session.unlocked);
+      const devSession: Session = { ...session, scores, unlocked };
+      const started = startReviewBlockForConcept(devSession, action.conceptId);
+      if (!started.current || !started.block) return state;
+      return { ...withActivity(state, markPresented(started, action.conceptId), "pratica"), selectedConcept: null, quizOpen: true };
+    }
+
+    case "devAutoSolve": {
+      if (process.env.NODE_ENV !== "development") return state;
+      if (!activity || solved) return state;
+      const evaluation: Evaluation = { outcome: "correct", checks: [], feedback: "Resolvido automaticamente (modo dev)." };
+      const result = submit(session, "correct", action.now);
+      return { ...state, session: result.session, evaluation, lastRecord: result.record };
+    }
   }
 }

@@ -145,6 +145,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           full={false}
           selected={state.selectedConcept}
           onSelect={(conceptId) => dispatch({ type: "selectConcept", conceptId })}
+          onRevisit={(conceptId) => dispatch({ type: "visitConcept", conceptId })}
         />
         <button
           type="button"

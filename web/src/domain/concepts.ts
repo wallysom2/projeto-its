@@ -87,6 +87,19 @@ export function effectivePrerequisites(id: ConceptId): Concept[] {
     .filter((p) => p.inMvp);
 }
 
+/** Todos os pré-requisitos (diretos e indiretos) de um conceito, considerados só no MVP. */
+export function allPrerequisites(id: ConceptId): ConceptId[] {
+  const seen = new Set<ConceptId>();
+  const stack = effectivePrerequisites(id).map((c) => c.id);
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    for (const prereq of effectivePrerequisites(current)) stack.push(prereq.id);
+  }
+  return [...seen];
+}
+
 /** Retorna um ciclo encontrado no grafo (lista de ids) ou null se o grafo for acíclico. */
 export function findCycle(concepts: readonly Concept[] = CONCEPTS): ConceptId[] | null {
   const byId = new Map(concepts.map((c) => [c.id, c]));

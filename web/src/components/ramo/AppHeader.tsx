@@ -6,10 +6,12 @@ interface Props {
   minutes: number | null;
   onHome: () => void;
   onEnd?: () => void;
+  pomodoroEnabled: boolean;
+  onTogglePomodoro: () => void;
 }
 
 /** Cabeçalho comum das telas: marca, contexto, relógio da sessão e "Encerrar". */
-export function AppHeader({ context, minutes, onHome, onEnd }: Props) {
+export function AppHeader({ context, minutes, onHome, onEnd, pomodoroEnabled, onTogglePomodoro }: Props) {
   const elapsed = Math.min(minutes ?? 0, SESSION_MINUTES);
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-6 py-3.5 sm:px-10">
@@ -25,6 +27,15 @@ export function AppHeader({ context, minutes, onHome, onEnd }: Props) {
         <span className="text-[13px] text-ink-muted">{context}</span>
       </div>
       <div className="flex items-center gap-4">
+        <button
+          type="button"
+          className="rm-btn rm-btn--ghost text-xs"
+          onClick={onTogglePomodoro}
+          aria-pressed={pomodoroEnabled}
+          title="Lembrete para fazer uma pausa a cada 25 minutos de sessão"
+        >
+          {pomodoroEnabled ? "Pomodoro: ativado" : "Pomodoro: desativado"}
+        </button>
         <span className="font-mono text-xs text-ink-muted">
           sessão · {minutes ?? 0} de {SESSION_MINUTES} min
         </span>

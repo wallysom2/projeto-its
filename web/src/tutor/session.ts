@@ -158,6 +158,21 @@ export function startBlockForConcept(session: Session, conceptId: ConceptId): Se
   };
 }
 
+/**
+ * Começa um bloco de revisão voluntária num conceito já liberado, mesmo que já esteja
+ * consolidado (80+). Usado quando o estudante escolhe revisitar um conceito pelo mapa.
+ */
+export function startReviewBlockForConcept(session: Session, conceptId: ConceptId): Session {
+  const state = conceptState(conceptId, session.scores, session.unlocked);
+  if (state === "bloqueado" || state === "em-breve") return session;
+  return {
+    ...session,
+    block: { conceptId, exercise: 1, size: BLOCK_SIZE },
+    current: startActivity(pickActivity(session, conceptId), normalReason(session, conceptId)),
+    resume: null,
+  };
+}
+
 export function markPresented(session: Session, conceptId: ConceptId): Session {
   if (session.presented.has(conceptId)) return session;
   return { ...session, presented: new Set(session.presented).add(conceptId) };
