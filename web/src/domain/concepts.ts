@@ -77,6 +77,18 @@ export function displayLabel(concept: Concept): string {
 }
 
 /**
+ * Retorna o título da etapa no formato "Etapa X - Nome do Conceito"
+ * seguindo o mapa de conceitos (Etapa 1 - Git, Etapa 2 - Repositório Git, ...).
+ */
+export function conceptStepLabel(id: ConceptId): string {
+  const concept = getConcept(id);
+  const label = displayLabel(concept);
+  const index = CONCEPTS.findIndex((c) => c.id === id);
+  if (index <= 0) return `Introdução - ${label}`;
+  return `Etapa ${index} - ${label}`;
+}
+
+/**
  * Pré-requisitos considerados para liberação no MVP: apenas os que também estão no MVP
  * (spec 01, regras 2 e 3). Assim, "Repositório remoto" não bloqueia o `git init`.
  */

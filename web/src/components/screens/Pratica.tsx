@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { correctValueNow, isLastOfBlock, isReviewing, reviewReason, reviewSuggestion, WALKTHROUGH_ATTEMPTS } from "@/tutor/session";
 import { CONCEPTS, displayLabel, getConcept } from "@/domain/concepts";
 import { MASTERY_THRESHOLD } from "@/domain/progress";
@@ -32,18 +32,61 @@ export function Pratica({ state, activity, dispatch }: Props) {
   const reviewing = isReviewing(session);
   const review = state.reviewDismissed ? null : reviewSuggestion(session);
   const now = () => Date.now();
+  const [keepPracticingActivityId, setKeepPracticingActivityId] = useState<string | null>(null);
 
-  // Pratica monta uma vez por conceito (key em TutorApp): ao entrar num conceito novo, volta
-  // ao topo da página para mostrar o mapa e o começo da conversa.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
 
-  const nextOrSkip = progress.solved ? (
+  const currentScore = session.scores[concept.id];
+  const currentLabel = displayLabel(concept);
+  const showMasteryChoice =
+    progress.solved &&
+    !reviewing &&
+    currentScore >= MASTERY_THRESHOLD &&
+    keepPracticingActivityId !== activity.id;
+
+  const masteryDecisionCard = showMasteryChoice && (
+    <section
+      className="flex flex-col gap-3 rounded-xl border border-accent/30 bg-accent-tint px-4 py-4"
+      role="status"
+      aria-label="Conceito consolidado"
+    >
+      <div className="flex flex-col gap-1">
+        <strong className="text-sm text-ink">
+          Você já consolidou {currentLabel} ({currentScore}/100)!
+        </strong>
+        <p className="m-0 text-xs leading-5 text-ink-muted">
+          Deseja seguir para o próximo conceito do mapa ou continuar praticando este módulo para chegar a 100 pontos?
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="rm-btn rm-btn--primary text-sm"
+          onClick={() => dispatch({ type: "advanceToNextConcept" })}
+        >
+          Seguir para o próximo conceito
+        </button>
+        <button
+          type="button"
+          className="rm-btn rm-btn--ghost text-sm"
+          onClick={() => {
+            setKeepPracticingActivityId(activity.id);
+            dispatch({ type: "next" });
+          }}
+        >
+          Continuar praticando
+        </button>
+      </div>
+    </section>
+  );
+
+  const nextOrSkip = showMasteryChoice ? null : progress.solved ? (
     <button type="button" className="rm-btn rm-btn--primary" onClick={() => dispatch({ type: "next" })}>
       {reviewing
         ? "Voltar à conversa"
-        : session.scores[concept.id] < MASTERY_THRESHOLD && isLastOfBlock(session)
+        : currentScore < MASTERY_THRESHOLD && isLastOfBlock(session)
           ? "Continuar questionário"
           : "Próxima questão"}
     </button>
@@ -103,6 +146,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
         )}
         {evaluation && lastRecord && <Feedback evaluation={evaluation} record={lastRecord} />}
         {reviewOffer}
+        {masteryDecisionCard}
         {nextOrSkip}
       </>
     );
@@ -149,6 +193,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
             </ol>
           </section>
         )}
+        {masteryDecisionCard}
         {nextOrSkip}
       </>
     );
@@ -158,7 +203,6 @@ export function Pratica({ state, activity, dispatch }: Props) {
   const topics = [...session.presented]
     .filter((id) => id !== concept.id && getConcept(id).inMvp && CONCEPTS.findIndex((item) => item.id === id) < currentIndex)
     .map((id) => ({ id, label: displayLabel(getConcept(id)) }));
-  const currentLabel = displayLabel(concept);
 
   return (
     <main className="mx-auto grid w-full max-w-[1500px] flex-1 grid-cols-1 items-start gap-5 px-4 py-5 sm:px-7 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -188,17 +232,8 @@ export function Pratica({ state, activity, dispatch }: Props) {
             ? "Você pode fechar para voltar à conversa. A atividade fica guardada e volta quando você reabrir."
             : "Abra o questionário quando se sentir pronto. Ele aparecerá na conversa."}
         </p>
-        {session.scores[concept.id] >= MASTERY_THRESHOLD && (
-          <div className="flex flex-col gap-2 rounded-lg bg-accent-tint p-3">
-            <p className="m-0 text-xs">Você já consolidou {currentLabel} ({session.scores[concept.id]}/100).</p>
-            <button type="button" className="rm-btn rm-btn--primary text-sm" onClick={() => dispatch({ type: "advanceToNextConcept" })}>
-              Seguir para o próximo conceito
-            </button>
-            <p className="m-0 text-xs text-ink-muted">Ou continue respondendo para chegar a 100.</p>
-          </div>
-        )}
         <div className="border-t border-line pt-4">
-          <MasteryMeter label={currentLabel} value={session.scores[concept.id]} />
+          <MasteryMeter label={currentLabel} value={currentScore} />
           <p className="m-0 mt-2 text-xs text-ink-muted">
             Estimativa baseada nas suas respostas, não uma nota. Cada resposta avaliada explica como atualizou este modelo.
           </p>
@@ -231,6 +266,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           nextHint={activity.hints[progress.hintsUsed] ?? ""}
           practiceStarted={practiceStarted}
           previousConcept={state.previousConcept}
+          onStartQuiz={() => dispatch({ type: "openQuiz" })}
           onHint={() => dispatch({ type: "hint", now: now() })}
         />
       </div>

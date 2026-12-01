@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { displayLabel, getConcept, type ConceptId } from "@/domain/concepts";
+import { conceptStepLabel, displayLabel, getConcept, type ConceptId } from "@/domain/concepts";
 import { CONCEPT_INTROS } from "@/content/intros";
 import { getPresentation } from "@/content/presentations";
 
@@ -55,7 +55,7 @@ function lessonMessage(conceptId: ConceptId): string {
     presentation.syntax ? `Sintaxe: ${presentation.syntax}` : undefined,
     presentation.example ? `Exemplo:\n${presentation.example.content}` : undefined,
     `Para pensar: ${presentation.reflect}`,
-    "Leia com calma e, se quiser, me pergunte sobre este assunto. Quando se sentir pronto, use Fazer questionário abaixo do mapa.",
+    "Leia com calma e, se quiser, me pergunte sobre este assunto. Quando se sentir pronto, clique em Fazer questionário logo abaixo.",
   ];
   return parts.filter((part): part is string => Boolean(part)).join("\n\n");
 }
@@ -68,6 +68,7 @@ interface Props {
   hintsRemaining: number;
   hintWorth: number;
   practiceStarted: boolean;
+  onStartQuiz: () => void;
   onHint: () => void;
   nextHint: string;
   /** Preenchido só na transição para um conceito novo; mostra um aviso antes da aula guiada. */
@@ -92,7 +93,15 @@ function FormattedText({ text }: { text: string }) {
   return <>{text.split("\n").map((line, index) => <span key={index}>{index > 0 && <br />}{formatInline(line)}</span>)}</>;
 }
 
-function MessageBubble({ message }: { message: Message }) {
+function MessageBubble({
+  message,
+  showStartQuizButton,
+  onStartQuiz,
+}: {
+  message: Message;
+  showStartQuizButton?: boolean;
+  onStartQuiz?: () => void;
+}) {
   if (message.milestone) {
     return (
       <article
@@ -112,6 +121,14 @@ function MessageBubble({ message }: { message: Message }) {
       >
         <span className="rm-eyebrow text-accent!">Aula guiada · conteúdo oficial</span>
         <p className="m-0 mt-3 whitespace-pre-wrap text-[15px] leading-7 text-ink"><FormattedText text={message.text} /></p>
+        {showStartQuizButton && onStartQuiz && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-accent/20 pt-4">
+            <span className="text-xs text-ink-muted">Pronto para testar o que aprendeu?</span>
+            <button type="button" className="rm-btn rm-btn--primary" onClick={onStartQuiz}>
+              Fazer questionário
+            </button>
+          </div>
+        )}
       </article>
     );
   }
@@ -162,6 +179,7 @@ export function TutorChat({
   hintsRemaining,
   hintWorth,
   practiceStarted,
+  onStartQuiz,
   onHint,
   nextHint,
   previousConcept,
@@ -184,20 +202,14 @@ export function TutorChat({
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const remaining = MAX_MESSAGE_LENGTH - input.length;
-  // Ponto da conversa em que o questionário foi aberto: mensagens anteriores ficam acima
-  // do cartão da atividade e mensagens novas abaixo, preservando a ordem cronológica do chat.
-  // Quando a tela já monta com o questionário aberto (ex.: atalho de dev), a mensagem da aula
-  // inicial (única no array nesse momento) continua acima do cartão.
+
   const [quizAnchor, setQuizAnchor] = useState<number | null>(() => (practiceStarted ? 1 : null));
   const [wasPracticeStarted, setWasPracticeStarted] = useState(practiceStarted);
   if (practiceStarted !== wasPracticeStarted) {
     setWasPracticeStarted(practiceStarted);
-    // Ao reabrir, o cartão da atividade entra no fim da conversa atual.
     setQuizAnchor(practiceStarted ? messages.length : null);
   }
 
-  // Só rola até a última mensagem quando algo novo chega; ao montar (ex.: troca de conceito),
-  // a conversa fica no topo para mostrar o aviso de conceito concluído e o começo da aula.
   const skipFirstScroll = useRef(true);
   useEffect(() => {
     if (skipFirstScroll.current) {
@@ -256,14 +268,18 @@ export function TutorChat({
     onHint();
   }
 
+  const highlightedStageTitle = conceptStepLabel(context.conceptId);
+
   return (
     <div className="flex min-h-[calc(100vh-112px)] w-full flex-col">
       <section className="rm-panel flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6" aria-labelledby="tutor-chat-title">
-        <header className="flex flex-col gap-1 border-b border-line pb-4">
-          <span className="rm-eyebrow">Aprendizagem guiada · {context.concept}</span>
-          <h1 id="tutor-chat-title" className="m-0 text-lg font-semibold">Converse com seu tutor de Git</h1>
+        <header className="flex flex-col gap-1.5 border-b border-line pb-4">
+          <span className="rm-eyebrow text-accent!">Aprendizagem guiada · Conceito atual</span>
+          <h1 id="tutor-chat-title" className="m-0 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            {highlightedStageTitle}
+          </h1>
           <p className="m-0 text-sm text-ink-muted">
-            Aprenda com o material da aula, tire dúvidas e pratique quando estiver pronto. Não envie dados pessoais.
+            Converse com seu tutor de Git, aprenda com o material da aula e pratique quando estiver pronto. Não envie dados pessoais.
           </p>
         </header>
 
@@ -273,13 +289,19 @@ export function TutorChat({
           aria-label="Conversa com o tutor"
         >
           {(quizAnchor === null ? messages : messages.slice(0, quizAnchor)).map((message, index) => (
-            <MessageBubble key={`${index}-${message.role}`} message={message} />
+            <MessageBubble
+              key={`${index}-${message.role}`}
+              message={message}
+              showStartQuizButton={Boolean(message.local && !practiceStarted)}
+              onStartQuiz={onStartQuiz}
+            />
           ))}
 
           {!practiceStarted && messages.some((message) => message.role === "model") && (
             <div className="flex flex-col items-start gap-2 self-start">
               <p className="m-0 max-w-[78ch] rounded-xl bg-surface-sunk px-4 py-3 text-sm leading-6">
-                Continue conversando ou reveja uma etapa anterior. Para iniciar o questionário sobre {context.concept}, use o botão abaixo do mapa.
+                Continue conversando ou reveja uma etapa anterior. Para iniciar o questionário sobre {context.concept}, clique em{" "}
+                <strong>Fazer questionário</strong> ao final da aula guiada.
               </p>
             </div>
           )}
