@@ -8,6 +8,7 @@ import { type Evaluation, evaluateChoice, evaluateTerminal } from "@/tutor/evalu
 import {
   acceptReview,
   advance,
+  applyDiagnostic,
   createSession,
   currentActivity,
   isReviewing,
@@ -53,9 +54,11 @@ export interface AppState extends TerminalUi {
   reviewDismissed: boolean;
   /** Tela do exercício pausado durante a revisão. */
   paused: TerminalUi | null;
-  // Tela inicial
+  // Tela inicial e diagnóstico
   selectedConcept: ConceptId | null;
   fullMap: boolean;
+  diagnosticOpen: boolean;
+  diagnosticAnswers: Record<string, string>;
   /** Mantém o questionário visível no chat ao avançar entre questões. */
   quizOpen: boolean;
   timeNoticeDismissed: boolean;
@@ -64,6 +67,9 @@ export interface AppState extends TerminalUi {
 export type Action =
   | { type: "startClock"; now: number }
   | { type: "begin" }
+  | { type: "openDiagnostic" }
+  | { type: "answerDiagnostic"; questionId: string; optionId: string }
+  | { type: "submitDiagnostic"; now: number }
   | { type: "openQuiz" }
   | { type: "teachConcept"; conceptId: ConceptId }
   | { type: "practice" }
@@ -133,6 +139,8 @@ export function initialAppState(now = 0): AppState {
     paused: null,
     selectedConcept: null,
     fullMap: false,
+    diagnosticOpen: false,
+    diagnosticAnswers: {},
     quizOpen: false,
     timeNoticeDismissed: false,
   };
@@ -147,7 +155,6 @@ function startTutorSession(state: AppState, session: Session): AppState {
 /** Depois de um acerto ou pulo: próximo exercício, volta do exercício pausado ou fim do bloco. */
 function afterActivity(state: AppState, session: Session, wasReviewing: boolean): AppState {
   if (wasReviewing && state.paused) {
-    // volta ao exercício pausado, com o terminal como estava
     return {
       ...state,
       screen: "pratica",
@@ -182,6 +189,24 @@ export function reducer(state: AppState, action: Action): AppState {
     case "begin": {
       if (state.screen !== "inicio") return state;
       return startTutorSession(state, session);
+    }
+
+    case "openDiagnostic":
+      return state.screen === "inicio" ? { ...state, diagnosticOpen: true } : state;
+
+    case "answerDiagnostic":
+      return {
+        ...state,
+        diagnosticAnswers: { ...state.diagnosticAnswers, [action.questionId]: action.optionId },
+      };
+
+    case "submitDiagnostic": {
+      const updated = applyDiagnostic(session, state.diagnosticAnswers, action.now);
+      return {
+        ...state,
+        session: updated,
+        diagnosticOpen: false,
+      };
     }
 
     case "openQuiz":
@@ -288,7 +313,6 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, screen: "resumo" };
 
     case "backToMap": {
-      // abandona o bloco em andamento (sem mudar pontuação) e volta ao mapa
       const cleared = { ...session, block: null, current: null, resume: null };
       return { ...withActivity(state, cleared, "inicio"), paused: null, quizOpen: false };
     }
@@ -302,7 +326,7 @@ export function reducer(state: AppState, action: Action): AppState {
       };
 
     case "restart":
-      return startTutorSession(initialAppState(action.now), createSession(action.now));
+      return initialAppState(action.now);
 
     case "selectConcept":
       return { ...state, selectedConcept: state.selectedConcept === action.conceptId ? null : action.conceptId };

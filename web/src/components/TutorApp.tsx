@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useReducer, useState } from "react";
 import { displayLabel, getConcept } from "@/domain/concepts";
@@ -20,10 +20,9 @@ const CONTEXT: Record<Screen, string> = {
 };
 
 export function TutorApp() {
-  const [state, dispatch] = useReducer(reducer, undefined, () => reducer(initialAppState(), { type: "begin" }));
+  const [state, dispatch] = useReducer(reducer, undefined, () => initialAppState());
   const [now, setNow] = useState<number | null>(null);
 
-  // O relógio só começa no navegador, para o HTML do servidor e do cliente coincidirem.
   useEffect(() => {
     dispatch({ type: "startClock", now: Date.now() });
     const tick = () => setNow(Date.now());
