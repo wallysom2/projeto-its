@@ -23,7 +23,7 @@ interface Props {
   dispatch: (a: Action) => void;
 }
 
-/** A prática inteira acontece na conversa: o agente ensina, sugere e acompanha a atividade. */
+/** Aula guiada e questionário na área principal; a conversa com o agente fica no botão flutuante. */
 export function Pratica({ state, activity, dispatch }: Props) {
   const { session, evaluation, lastRecord } = state;
   const practiceStarted = state.quizOpen;
@@ -34,7 +34,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
   const now = () => Date.now();
 
   // Pratica monta uma vez por conceito (key em TutorApp): ao entrar num conceito novo, volta
-  // ao topo da página para mostrar o mapa e o começo da conversa.
+  // ao topo da página para mostrar o mapa e o começo da aula.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
@@ -42,7 +42,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
   const nextOrSkip = progress.solved ? (
     <button type="button" className="rm-btn rm-btn--primary" onClick={() => dispatch({ type: "next" })}>
       {reviewing
-        ? "Voltar à conversa"
+        ? "Voltar à aula"
         : session.scores[concept.id] < MASTERY_THRESHOLD && isLastOfBlock(session)
           ? "Continuar questionário"
           : "Próxima questão"}
@@ -185,8 +185,8 @@ export function Pratica({ state, activity, dispatch }: Props) {
         </button>
         <p className="m-0 text-xs text-ink-muted">
           {practiceStarted
-            ? "Você pode fechar para voltar à conversa. A atividade fica guardada e volta quando você reabrir."
-            : "Abra o questionário quando se sentir pronto. Ele aparecerá na conversa."}
+            ? "Você pode fechar para voltar à aula. A atividade fica guardada e volta quando você reabrir."
+            : "Abra o questionário quando se sentir pronto. Ele aparecerá abaixo da aula."}
         </p>
         {session.scores[concept.id] >= MASTERY_THRESHOLD && (
           <div className="flex flex-col gap-2 rounded-lg bg-accent-tint p-3">
@@ -228,7 +228,7 @@ export function Pratica({ state, activity, dispatch }: Props) {
           activityContent={activityContent}
           hintsRemaining={Math.max(0, activity.hints.length - progress.hintsUsed)}
           hintWorth={correctValueNow(progress)}
-          nextHint={activity.hints[progress.hintsUsed] ?? ""}
+          hints={activity.hints}
           practiceStarted={practiceStarted}
           previousConcept={state.previousConcept}
           onHint={() => dispatch({ type: "hint", now: now() })}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { ACTIVITIES } from "@/content/activities";
 import { DIAGNOSTIC_QUESTIONS } from "@/content/diagnostic";
 import { CONCEPTS, displayLabel, getConcept } from "@/domain/concepts";
 import { conceptState, MASTERY_THRESHOLD } from "@/domain/progress";
@@ -9,13 +10,9 @@ import type { Action, AppState } from "../appState";
 import { neighborhood } from "../graphLayout";
 import { ConceptMap } from "../ramo/ConceptMap";
 import { MasteryBar } from "../ramo/MasteryMeter";
+import { TutorChatWidget } from "../ramo/TutorChatWidget";
 
 const MVP = CONCEPTS.filter((c) => c.inMvp);
-
-interface HomeMessage {
-  role: "user" | "model";
-  text: string;
-}
 
 /** Tela 1 — Início, diagnóstico, mapa e área de conversa. */
 export function Inicio({ state, dispatch }: { state: AppState; dispatch: (a: Action) => void }) {
@@ -26,71 +23,15 @@ export function Inicio({ state, dispatch }: { state: AppState; dispatch: (a: Act
   const focus = step?.conceptId ?? null;
   const nearby = (focus ? neighborhood(focus) : MVP.map((c) => c.id)).filter((id) => getConcept(id).inMvp);
 
-  const [chatInput, setChatInput] = useState("");
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatMessages, setChatMessages] = useState<HomeMessage[]>([
-    {
-      role: "model",
-      text: "Olá! Eu sou o Ramo, seu tutor de Git. Você pode fazer o diagnóstico inicial para calibrar seu mapa de conceitos, explorar o grafo ao lado ou me perguntar qualquer dúvida antes de começar.",
-    },
-  ]);
+  const [chatOpen, setChatOpen] = useState(false);
+  // O chat da tela inicial conversa sobre o próximo conceito recomendado, com o material dele.
+  const chatConceptId = focus ?? "versionamento";
+  const chatActivityId = ACTIVITIES.find((activity) => activity.conceptId === chatConceptId)?.id ?? ACTIVITIES[0].id;
 
   const answeredCount = DIAGNOSTIC_QUESTIONS.filter((q) => Boolean(diagnosticAnswers[q.id])).length;
 
-  async function handleHomeChat(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = chatInput.trim();
-    if (!text || chatLoading) return;
-
-    const currentConceptId = focus ?? "versionamento";
-    const currentConceptLabel = displayLabel(getConcept(currentConceptId));
-    const prev = chatMessages;
-    setChatMessages([...prev, { role: "user", text }]);
-    setChatInput("");
-    setChatLoading(true);
-
-    try {
-      const response = await fetch("/api/tutor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          mode: "chat",
-          history: prev.slice(-6),
-          context: {
-            conceptId: currentConceptId,
-            concept: currentConceptLabel,
-            activityId: "inicio-chat",
-            attempts: 0,
-            hintsUsed: 0,
-            outcome: null,
-            work: "",
-            practiceStarted: false,
-          },
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok || typeof data?.reply !== "string") {
-        throw new Error(data?.error || "Não foi possível obter resposta do tutor.");
-      }
-      setChatMessages((msgs) => [...msgs, { role: "model", text: data.reply }]);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro ao conversar com o tutor.";
-      setChatMessages((msgs) => [...msgs, { role: "model", text: msg }]);
-    } finally {
-      setChatLoading(false);
-    }
-  }
-
   function handleDiagnosticSubmit() {
     dispatch({ type: "submitDiagnostic", now: Date.now() });
-    setChatMessages((msgs) => [
-      ...msgs,
-      {
-        role: "model",
-        text: "Diagnóstico concluído! Atualizei seu mapa de conceitos e o domínio estimado com base nas suas respostas. Veja o próximo passo recomendado.",
-      },
-    ]);
   }
 
   return (
@@ -223,44 +164,30 @@ export function Inicio({ state, dispatch }: { state: AppState; dispatch: (a: Act
               </div>
             </section>
           )}
-
-          {/* Área de Conversa na Tela Inicial */}
-          <section className="rm-panel flex flex-col gap-3 p-6" aria-label="Área de conversa com o tutor">
-            <div className="flex flex-col gap-0.5 border-b border-line pb-3">
-              <span className="rm-eyebrow">Área de conversa</span>
-              <h2 className="m-0 text-base font-semibold">Converse com o tutor</h2>
-            </div>
-
-            <div className="flex max-h-[260px] flex-col gap-2.5 overflow-y-auto py-1" aria-live="polite">
-              {chatMessages.map((msg, idx) => (
-                <p
-                  key={idx}
-                  className={`m-0 max-w-[65ch] whitespace-pre-wrap rounded-xl px-3.5 py-2.5 text-sm leading-6 ${
-                    msg.role === "user" ? "self-end bg-accent text-white" : "self-start bg-surface-sunk text-ink"
-                  }`}
-                >
-                  {msg.text}
-                </p>
-              ))}
-              {chatLoading && <p className="m-0 text-xs text-ink-muted">O tutor está pensando…</p>}
-            </div>
-
-            <form className="flex gap-2 border-t border-line pt-3" onSubmit={handleHomeChat}>
-              <input
-                type="text"
-                className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 py-2 text-sm outline-none focus:border-accent"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Tire uma dúvida sobre Git ou sobre seu plano de estudo..."
-                disabled={chatLoading}
-              />
-              <button type="submit" className="rm-btn rm-btn--primary" disabled={chatLoading || !chatInput.trim()}>
-                Enviar
-              </button>
-            </form>
-          </section>
         </div>
       </div>
+
+      <TutorChatWidget
+        key={chatConceptId}
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        topicLabel={displayLabel(getConcept(chatConceptId))}
+        greeting={
+          session.diagnosticDone
+            ? `Olá! Eu sou o Ramo, seu tutor de Git. Seu mapa já está calibrado. Quer tirar alguma dúvida sobre ${displayLabel(getConcept(chatConceptId))} antes de começar?`
+            : "Olá! Eu sou o Ramo, seu tutor de Git. Você pode fazer o diagnóstico inicial para calibrar seu mapa, explorar o grafo ou me perguntar uma dúvida antes de começar."
+        }
+        context={{
+          conceptId: chatConceptId,
+          lessonConceptId: chatConceptId,
+          activityId: chatActivityId,
+          attempts: 0,
+          hintsUsed: 0,
+          outcome: null,
+          work: "",
+          practiceStarted: false,
+        }}
+      />
     </main>
   );
 }
