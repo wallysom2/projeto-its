@@ -1,4 +1,4 @@
-// Modelo do aluno baseado em regras (briefing §4.4, spec 02).
+﻿// Modelo do aluno baseado em regras (briefing §4.4, spec 02).
 import { type ConceptId, getConcept } from "./concepts";
 import type { Scores } from "./progress";
 
@@ -9,7 +9,8 @@ export type EvidenceEvent =
   | "partial"
   | "error_first_try"
   | "error_after_help"
-  | "help_request";
+  | "help_request"
+  | "diagnostic_pass";
 
 /**
  * Cada conceito do MVP tem só 2 ou 3 atividades distintas (D-018), então os valores devem
@@ -26,6 +27,7 @@ export const EVENT_DELTA: Record<EvidenceEvent, number> = {
   error_first_try: -10,
   error_after_help: -5,
   help_request: 0,
+  diagnostic_pass: 80,
 };
 
 export const EVENT_REASON: Record<EvidenceEvent, string> = {
@@ -36,6 +38,7 @@ export const EVENT_REASON: Record<EvidenceEvent, string> = {
   error_first_try: "a primeira tentativa, sem dica, não estava correta",
   error_after_help: "a resposta não estava correta depois de uma dica ou de outra tentativa",
   help_request: "pedir ajuda não altera a pontuação",
+  diagnostic_pass: "você demonstrou domínio prévio no diagnóstico inicial",
 };
 
 export interface EvidenceRecord {
@@ -51,17 +54,12 @@ export function clampScore(value: number): number {
   return Math.min(100, Math.max(0, value));
 }
 
-/** Evento de um acerto, conforme o número de dicas abertas na atividade. */
 export function correctEvent(hintsUsed: number): EvidenceEvent {
   if (hintsUsed <= 0) return "correct_no_hint";
   if (hintsUsed === 1) return "correct_one_hint";
   return "correct_many_hints";
 }
 
-/**
- * Evento de um erro. É `error_first_try` só na primeira verificação e sem dica aberta
- * (spec 02, regra 4).
- */
 export function errorEvent(previousAttempts: number, hintsUsed: number): EvidenceEvent {
   return previousAttempts === 0 && hintsUsed === 0 ? "error_first_try" : "error_after_help";
 }
@@ -78,7 +76,7 @@ export function applyEvent(
   event: EvidenceEvent,
   at: number = Date.now(),
 ): ApplyResult {
-  getConcept(conceptId); // lança erro explícito se o conceito não existir
+  getConcept(conceptId);
   const delta = EVENT_DELTA[event];
   if (delta === undefined) throw new Error(`Evento desconhecido: ${event}`);
 

@@ -22,6 +22,7 @@ describe("modelo do aluno (spec 02)", () => {
       error_first_try: -10,
       error_after_help: -5,
       help_request: 0,
+      diagnostic_pass: 80,
     });
   });
 
